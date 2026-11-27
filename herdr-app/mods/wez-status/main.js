@@ -135,11 +135,14 @@ export default class WezStatus extends View {
 
   // 素材が無い環境 (dotfiles-assets を clone していない) では何もしない。WezTerm の file_exists と同じ扱い
   async openAnim() {
+    let found;
     try {
-      await fs.stat(ANIM.path);
-    } catch {
+      found = await fs.exists(ANIM.path);
+    } catch (error) {
+      notify({ title: "wez-status: アニメーションの素材を確認できません", body: String(error?.message ?? error), level: "error" });
       return;
     }
+    if (!found) return;
     const sidebar = find(layout(), "sidebar");
     const left = sidebar && !sidebar.hidden ? (sidebar.size?.px ?? 0) : 0;
     // herdr の window() には大きさが無いため、GPUI の Window (グローバルの window) から読む
