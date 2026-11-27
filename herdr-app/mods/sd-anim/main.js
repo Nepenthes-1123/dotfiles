@@ -3,13 +3,14 @@
 // 素材は非公開の dotfiles-assets にあり、GPUI は APNG を動かさないためアニメーション WebP を使う。
 // 押してもクリックを止めないので、ドラッグで好きな位置に動かせる (位置は herdr-app が覚える)。
 
-import { View } from "gpui-kit";
-import { image } from "gpui-kit";
+import { View, div, image } from "gpui-kit";
 import { props } from "herdr";
 
 export default class SdAnim extends View {
   render() {
     const p = props() ?? {};
-    return image(p.path).w(p.width).h(p.height).opacity(p.opacity ?? 0.4);
+    // herdr-app check や、wez-status 以外から開かれたときは props が無いので何も描かない
+    if (!p.path) return div();
+    return image(p.path).w(p.width ?? 150).h(p.height ?? 200).opacity(p.opacity ?? 0.4);
   }
 }
