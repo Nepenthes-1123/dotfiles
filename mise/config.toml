@@ -14,6 +14,7 @@ starship = "latest"
 fzf = "latest"
 # エージェントマルチプレクサ (herdr/config.toml)
 herdr = "latest"
+# herdr-core (hc) と herdr-app は mise で管理せず、dot.sh setup が公式インストーラーで入れる (scripts/lib/tools.sh)
 # エディタ本体。nvim の設定が vim.pack を使うため v0.12 以降が必要
 neovim = "latest"
 # Mason が npm 経由で LSP / フォーマッターをインストールするために必要

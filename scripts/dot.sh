@@ -19,7 +19,7 @@ usage() {
   cat <<'EOF'
 使い方: scripts/dot.sh <command>
 
-  setup      新しい環境を構築する (packages → assets → link → mise → zsh-plugins → gitconfig → chsh → gh → status)
+  setup      新しい環境を構築する (packages → assets → herdr-app → link → mise → herdr-core → zsh-plugins → gitconfig → chsh → gh → status)
   update     インストール済みのものを更新する
   link       scripts/links.conf のリンクを作成する (既存の実ファイルは .bak.<日時> に退避)
   status     各リンクの状態を表示する (すべて正常なら終了コード 0)
@@ -44,6 +44,8 @@ cmd_setup() {
   if want_gui; then
     log "非公開素材を取得"
     assets_fetch
+    log "herdr-app"
+    herdr_app_install
   fi
   log "シンボリックリンクを作成"
   links_apply
@@ -52,6 +54,9 @@ cmd_setup() {
     log "mise でツールをインストール"
     mise_install
     mise_activate_shims
+    log "herdr-core"
+    herdr_core_install
+    herdr_wsl_machine
     log "zsh プラグインを取得"
     zsh_plugins_sync
     log "git のユーザー設定"
@@ -77,6 +82,8 @@ cmd_update() {
   if want_cli; then
     log "mise のツールを更新"
     mise_upgrade
+    log "herdr-core を更新"
+    herdr_core_update
     log "zsh プラグインを zsh_plugins.conf のタグに合わせる"
     zsh_plugins_sync
     log "Neovim プラグインを更新"

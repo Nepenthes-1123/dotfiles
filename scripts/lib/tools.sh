@@ -148,3 +148,72 @@ gh_auth_check() {
   # setup 全体が止まったままになる。setup の時点では gh は不要なので案内だけにする
   info "skip     GitHub CLI は未ログインです。使う前に 'gh auth login' を実行してください"
 }
+
+# --- Herdr (herdr-app と herdr-core) ---
+# どちらも公式インストーラーで入れる。更新は herdr-app が自分とローカルの herdr-core を、
+# WSL の中の herdr-core は `hc update` が行う (どちらも動いている端末は残る)。
+# mise で入れないのは、Windows では herdr-core が mise 管理下だと気づかず herdr-app に上書きされ、
+# macOS では herdr-core をアプリの形 (Herdr Core.app) で入れる必要があるため
+
+herdr_releases="https://releases.herdr.dev"
+
+# GUI 側: herdr-app。初回のインストールで、ローカルに herdr-core が無ければ一緒に入る。
+# macOS は packages.conf の brew cask (herdr-app) で入れる
+herdr_app_install() {
+  case "$OS" in
+  windows)
+    if [[ -x "$(cygpath -u "$LOCALAPPDATA")/Programs/herdr-app/herdr-app.exe" ]]; then
+      info "installed herdr-app"
+      return 0
+    fi
+    MSYS2_ARG_CONV_EXCL='*' powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \
+      "irm ${herdr_releases}/app/install.ps1 | iex" ||
+      warn "herdr-app のインストールに失敗しました"
+    ;;
+  ubuntu)
+    if has herdr-app || [[ -x "${HOME}/.local/bin/herdr-app" ]]; then
+      info "installed herdr-app"
+      return 0
+    fi
+    curl -fsSL "${herdr_releases}/app/install.sh" | sh || warn "herdr-app のインストールに失敗しました"
+    ;;
+  esac
+}
+
+# CLI 側: herdr-core (コマンドは hc)。~/.local/bin/herdr-core と hc に入る。
+# Windows から WSL の hc に繋ぐときもこの場所を探すため、ここ以外に入れない
+herdr_core_install() {
+  if has herdr-core || [[ -x "${HOME}/.local/bin/herdr-core" ]]; then
+    info "installed herdr-core"
+    return 0
+  fi
+  curl -fsSL "${herdr_releases}/core/install.sh" | sh || warn "herdr-core のインストールに失敗しました"
+}
+
+herdr_core_update() {
+  local hc="${HOME}/.local/bin/herdr-core"
+  has herdr-core && hc="$(command -v herdr-core)"
+  [[ -x "$hc" ]] || return 0
+  "$hc" update >/dev/null || warn "herdr-core の更新に失敗しました。'hc update' を再実行してください"
+}
+
+# WSL の中: この WSL を、Windows 側の herdr-core に "wsl" という名前のマシンとして登録する。
+# herdr-app (Windows) はこのマシンにスペースを作り、WSL の中の端末を扱う
+herdr_wsl_machine() {
+  [[ "$OS" == wsl ]] || return 0
+  local win_hc local_appdata
+  local_appdata="$(cd /mnt/c && cmd.exe /c 'echo %LOCALAPPDATA%' 2>/dev/null | tr -d '\r')"
+  win_hc="$(wslpath -u "$local_appdata" 2>/dev/null)/Programs/herdr-core/herdr-core.exe"
+  if [[ -z "$local_appdata" || ! -x "$win_hc" ]]; then
+    warn "Windows 側に herdr-core がありません。Windows 側で 'scripts/dot.sh setup' を先に実行してください"
+    return 0
+  fi
+  # Windows の実行ファイルは Linux のフォルダーから起動すると警告を出すため、C: で起動する
+  if (cd /mnt/c && "$win_hc" machine ls --json) | grep -Eq '"name": ?"wsl"'; then
+    info "ok       WSL は Windows 側の herdr-core に登録済み (wsl)"
+    return 0
+  fi
+  # --via の値は 1 つの引数として渡す (WSL が Windows 向けに引用符を付ける)
+  (cd /mnt/c && "$win_hc" machine add --via "wsl.exe -d ${WSL_DISTRO_NAME} -e sh -c" --name wsl) ||
+    warn "WSL を herdr-core に登録できませんでした。Windows の pwsh で次を実行してください: hc machine add --via 'wsl.exe -d ${WSL_DISTRO_NAME} -e sh -c' --name wsl"
+}
