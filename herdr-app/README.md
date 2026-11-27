@@ -56,7 +56,7 @@ herdr-app 自体がマルチプレクサなので、`herdr.lua` の「herdr の�
 | --- | --- | --- |
 | `ctrl-tab` / `ctrl-shift-tab` | タブ移動 | `tab.next` / `tab.prev` |
 | `ctrl-1`〜`9` | タブ選択 | `tab.select` (9 は 9 番目。WezTerm の「最後のタブ」ではない) |
-| `ctrl-shift-1`〜`9`、`LEADER 1`〜`9` | WezTerm のタブ / herdr のワークスペース | `space.select` |
+| `ctrl-shift-1`〜`9`、`LEADER 1`〜`9` | WezTerm のタブ / herdr のワークスペース | `space.select` (Windows は `ctrl-!`〜`ctrl-)` でも割り当てる。下の注を参照) |
 | `ctrl-shift-t` | 新しいタブ | `tab.new` |
 | `ctrl-shift-w` | タブを閉じる | `tab.close` (確認あり) |
 | `ctrl-,` / `ctrl-.` | 下に分割 / 右に分割 | `pane.split:down` / `pane.split:right` |
@@ -110,7 +110,8 @@ mac 用の `cmd-` のキーも同じファイルに入れてある (WezTerm の 
 
 - [ ] `ctrl-space` に続けて `s` `r` `e` などが効き、nvim などに余計な Ctrl+Space が届かない
 - [ ] `LEADER r` のリサイズモードで h/j/k/l が効き、Esc でキー入力がペーンに戻る
-- [ ] `ctrl-shift-1`〜`9` が効く (Shift と数字の組み合わせを GPUI がどう受け取るか、キーボード配列で変わる)
+- [x] `ctrl-shift-1`〜`9` が効く。Windows の GPUI は Shift と数字を、Shift を外した記号 (JIS 配列なら `1` は `!`) として受け取るため、
+  `ctrl-shift-1` には一致しない。JIS 配列の記号 `ctrl-!`〜`ctrl-)` にも割り当てた。US 配列の PC を使うなら `ctrl-@` `ctrl-^` `ctrl-*` なども要る
 - [ ] `ctrl-alt-shift-h/j/k/l` が効く (Windows では Ctrl+Alt が AltGr として扱われることがある)
 - [ ] `¥` キーで `\` が入る (JIS 配列で herdr-app が `¥` をどう受け取るか未確認。不要なら `keys.json` から消す)
 - [ ] フォントの大きさ: WezTerm の 13 はポイント、herdr-app はピクセルなので 17 にした

@@ -68,6 +68,16 @@
     "ctrl-shift-8": "space.select:8",
     "ctrl-shift-9": "space.select:9",
 
+    "ctrl-!": "space.select:1",
+    "ctrl-\"": "space.select:2",
+    "ctrl-#": "space.select:3",
+    "ctrl-$": "space.select:4",
+    "ctrl-%": "space.select:5",
+    "ctrl-&": "space.select:6",
+    "ctrl-'": "space.select:7",
+    "ctrl-(": "space.select:8",
+    "ctrl-)": "space.select:9",
+
     "ctrl-,": "pane.split:down",
     "ctrl-.": "pane.split:right",
     "ctrl-shift-q": "pane.close",
