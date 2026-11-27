@@ -64,7 +64,7 @@
     "cmd-q": "pane.close",
 
     "ctrl-space": "wez-status.leader",
-    "ctrl-shift-alt-b": "wez-status.anim"
+    "ctrl-shift-alt-b": "layout.toggle:sd-anim"
   },
   "terminal": {
     "ctrl-shift-c": "terminal.copy",

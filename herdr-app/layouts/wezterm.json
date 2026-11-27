@@ -79,6 +79,22 @@
           ]
         },
         {
+          "id": "sd-anim",
+          "type": "block",
+          "size": {
+            "px": 208
+          },
+          "content": {
+            "mod": "sd-anim",
+            "props": {
+              "path": "assets/sd_animation.webp",
+              "width": 150,
+              "height": 200,
+              "opacity": 0.4
+            }
+          }
+        },
+        {
           "id": "sidebar-footer",
           "type": "block",
           "size": {

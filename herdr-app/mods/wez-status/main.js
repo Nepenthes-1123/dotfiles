@@ -6,7 +6,6 @@
 //   wez-status.worktree-open    既存ワークツリーを開く
 //   wez-status.worktree-remove  ワークツリーを削除
 //   wez-status.sidebar          サイドバーを細いレールと元の幅で切り替える (herdr の compact 表示相当)
-//   wez-status.anim             左下のアニメーション (sd-anim mod) の表示を切り替える (WezTerm の toggle-bg-image)
 // リサイズモード中は h/j/k/l・矢印でペーンの境界を動かし、Esc・Enter・Ctrl+C で抜ける。
 //
 // LEADER を keys.json の連続キー ("ctrl-space s") で書かないのは、GPUI が待っている途中の状態を
@@ -14,8 +13,7 @@
 
 import { View, div } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { run, openOverlay, closeOverlay, spaces, panes, nextCommand, layout, shared, setShared, window, appHome, checking, readTextFile, watchFolder, notify, commands } from "herdr";
-import * as fs from "fs/promises";
+import { run, openOverlay, spaces, panes, nextCommand, layout, shared, setShared, window, appHome, readTextFile, watchFolder, notify, commands } from "herdr";
 
 // colors.lua の配色
 const FADE = ["#8a3375", "#9f377e", "#b33c86", "#c54390", "#d64b9f", "#e55ea8", "#f071b5"];
@@ -28,10 +26,6 @@ const SELF = "wez-status.";
 const DIR = `${appHome()}/mods/wez-status`;
 const LEADER_FILE = `${DIR}/leader.json`;
 const DEFAULT_TIMEOUT = 2000;
-// image() はアプリのフォルダからの相対パスしか読まない (絶対パスと .. は拒否される) ため、
-// dot.sh (herdr_app_assets_link) が非公開素材へのリンクを assets/ に張っている。大きさと濃さは background.lua と同じ
-const ANIM = { path: "assets/sd_animation.webp", width: 150, height: 200, opacity: 0.4 };
-const BOTTOM_BAR = 34; // layouts/wezterm.json の bottom-bar の高さ
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -76,8 +70,6 @@ export default class WezStatus extends View {
     this.handle = cx.focus_handle();
     this.leader = { timeout_ms: DEFAULT_TIMEOUT, keys: {} };
     cx.timer.every(1000, (cx) => cx.notify());
-    // herdr-app check も init を実行するため、そのときはウィンドウを開かない
-    if (!checking() && shared("sd-anim.shown") !== false) this.openAnim();
     cx.spawn(async (cx) => {
       for (;;) {
         const command = await nextCommand();
@@ -120,8 +112,6 @@ export default class WezStatus extends View {
       this.enter("RESIZE");
     } else if (name === "sidebar") {
       toggleSidebar();
-    } else if (name === "anim") {
-      this.toggleAnim();
     } else if (name.startsWith("worktree-")) {
       this.worktree(name.slice("worktree-".length));
     }
@@ -132,39 +122,6 @@ export default class WezStatus extends View {
     this.mode = mode;
     this.hadFocus = false;
     this.handle.focus();
-  }
-
-  // 素材が無い環境 (dotfiles-assets を clone していない) では何もしない。WezTerm の file_exists と同じ扱い
-  async openAnim() {
-    let found;
-    try {
-      found = await fs.exists(`${appHome()}/${ANIM.path}`);
-    } catch (error) {
-      notify({ title: "wez-status: アニメーションの素材を確認できません", body: String(error?.message ?? error), level: "error" });
-      return;
-    }
-    if (!found) return;
-    const sidebar = find(layout(), "sidebar");
-    const left = sidebar && !sidebar.hidden ? (sidebar.size?.px ?? 0) : 0;
-    // herdr の window() には大きさが無いため、GPUI の Window (グローバルの window) から読む
-    const height = globalThis.window?.viewport_size?.().height ?? 800;
-    this.animId = openOverlay({
-      mod: "sd-anim", kind: "window", frame: "none", key: "sd-anim",
-      width: ANIM.width, height: ANIM.height,
-      at: { x: left + 8, y: height - BOTTOM_BAR - ANIM.height - 8 },
-      props: { path: ANIM.path, width: ANIM.width, height: ANIM.height, opacity: ANIM.opacity },
-    });
-  }
-
-  toggleAnim() {
-    if (this.animId) {
-      closeOverlay(this.animId);
-      this.animId = null;
-      setShared("sd-anim.shown", false);
-    } else {
-      setShared("sd-anim.shown", true);
-      this.openAnim();
-    }
   }
 
   // herdr-app の New worktree / Open worktree と同じ開き方
