@@ -4,11 +4,12 @@
 //   wez-status.worktree-new     新規ワークツリー (herdr の prefix+shift+g 相当)
 //   wez-status.worktree-open    既存ワークツリーを開く
 //   wez-status.worktree-remove  ワークツリーを削除
+//   wez-status.sidebar          サイドバーを細いレールと元の幅で切り替える (herdr の compact 表示相当)
 // リサイズモード中は h/j/k/l・矢印でペーンの境界を動かし、Esc・Enter・Ctrl+C で抜ける。
 
 import { View, div } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { run, openOverlay, spaces, panes, nextCommand } from "herdr";
+import { run, openOverlay, spaces, panes, nextCommand, layout, shared, setShared, window } from "herdr";
 
 // colors.lua の配色
 const FADE = ["#8a3375", "#9f377e", "#b33c86", "#c54390", "#d64b9f", "#e55ea8", "#f071b5"];
@@ -17,6 +18,25 @@ const MODE = { NORMAL: "#cbb6ff", RESIZE: "#f59574" };
 const STEP = 20; // px。WezTerm の AdjustPaneSize 1 セルの代わり
 const DIRS = { h: "left", left: "left", l: "right", right: "right", k: "up", up: "up", j: "down", down: "down" };
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+function find(node, id) {
+  if (node?.id === id) return node;
+  for (const child of node?.children ?? []) {
+    const found = find(child, id);
+    if (found) return found;
+  }
+  return null;
+}
+
+// 同梱の workspace-chrome mod の折りたたみボタンと同じ処理。キーから呼べるコマンドが無いため写している。
+// 共有の値 (sidebar.width / sidebar.collapsed) も同じものを使い、ボタンと交互に使っても幅が揃うようにする
+const narrow = () => (find(layout(), "sidebar")?.size?.px ?? Infinity) < 160;
+function toggleSidebar() {
+  const width = find(layout(), "sidebar")?.size?.px;
+  if (!narrow()) setShared("sidebar.width", width);
+  setShared("sidebar.collapsed", !narrow());
+  run("layout.resize", { id: "sidebar", px: narrow() ? (shared("sidebar.width") ?? 268) : window()?.platform === "macos" ? 76 : 44 });
+}
 
 function clock() {
   const d = new Date();
@@ -42,6 +62,8 @@ export default class WezStatus extends View {
     if (name === "resize") {
       this.mode = "RESIZE";
       this.handle.focus();
+    } else if (name === "sidebar") {
+      toggleSidebar();
     } else if (name.startsWith("worktree-")) {
       this.worktree(name.slice("worktree-".length));
     }

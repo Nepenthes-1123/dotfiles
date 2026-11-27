@@ -28,7 +28,7 @@
       "id": "sidebar",
       "type": "column",
       "size": {
-        "px": 268
+        "px": 44
       },
       "min": 44,
       "max": 480,
@@ -87,8 +87,7 @@
             }
           }
         }
-      ],
-      "hidden": true
+      ]
     },
     {
       "id": "work",

@@ -83,7 +83,7 @@
     "ctrl-space 9": "space.select:9",
     "ctrl-space r": "wez-status.resize",
     "ctrl-space d": "window.close",
-    "ctrl-space e": "layout.toggle:sidebar",
+    "ctrl-space e": "wez-status.sidebar",
     "ctrl-space shift-t": { "command": "space.new", "args": { "machine": "" } },
     "ctrl-space T": { "command": "space.new", "args": { "machine": "" } }
   },
