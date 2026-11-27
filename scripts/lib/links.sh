@@ -9,7 +9,9 @@ LINKS_CONF="${SCRIPTS_DIR}/links.conf"
 
 # links.conf では管理しないが、setup が dotfiles へのリンクとして作るもの (prune の対象外)
 #   ~/.gitconfig.local: gitconfig_local_setup で個人用を選ぶと git/.gitconfig.private へのリンクになる
-PRUNE_KEEP=("${HOME}/.gitconfig.local")
+#   HERDR_APP_ASSET: herdr_app_assets_link が非公開素材を取得できた環境でだけ張る
+HERDR_APP_ASSET="${CONFIG_DIR}/herdr-app/assets/sd_animation.webp"
+PRUNE_KEEP=("${HOME}/.gitconfig.local" "$HERDR_APP_ASSET")
 
 # ${VAR} 形式の変数を PATH_VARS の値に置換する
 expand_path_vars() {

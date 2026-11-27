@@ -14,7 +14,7 @@
 
 import { View, div } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { run, openOverlay, closeOverlay, spaces, panes, nextCommand, layout, shared, setShared, window, appHome, home, checking, readTextFile, watchFolder, notify, commands } from "herdr";
+import { run, openOverlay, closeOverlay, spaces, panes, nextCommand, layout, shared, setShared, window, appHome, checking, readTextFile, watchFolder, notify, commands } from "herdr";
 import * as fs from "fs/promises";
 
 // colors.lua の配色
@@ -28,8 +28,9 @@ const SELF = "wez-status.";
 const DIR = `${appHome()}/mods/wez-status`;
 const LEADER_FILE = `${DIR}/leader.json`;
 const DEFAULT_TIMEOUT = 2000;
-// WezTerm と同じ素材の場所 (~/.wezterm は dotfiles の wezterm/.wezterm へのリンク)。大きさと濃さも background.lua と同じ
-const ANIM = { path: `${home()}/.wezterm/assets/sd_animation.webp`, width: 150, height: 200, opacity: 0.4 };
+// image() はアプリのフォルダからの相対パスしか読まない (絶対パスと .. は拒否される) ため、
+// dot.sh (herdr_app_assets_link) が非公開素材へのリンクを assets/ に張っている。大きさと濃さは background.lua と同じ
+const ANIM = { path: "assets/sd_animation.webp", width: 150, height: 200, opacity: 0.4 };
 const BOTTOM_BAR = 34; // layouts/wezterm.json の bottom-bar の高さ
 
 function find(node, id) {
@@ -137,7 +138,7 @@ export default class WezStatus extends View {
   async openAnim() {
     let found;
     try {
-      found = await fs.exists(ANIM.path);
+      found = await fs.exists(`${appHome()}/${ANIM.path}`);
     } catch (error) {
       notify({ title: "wez-status: アニメーションの素材を確認できません", body: String(error?.message ?? error), level: "error" });
       return;

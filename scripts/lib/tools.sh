@@ -81,6 +81,25 @@ assets_fetch() {
   fi
 }
 
+# herdr-app の mod は image() でアプリのフォルダ (~/.config/herdr-app) の中しか読めない (外を指すリンクはたどる)。
+# そのため素材へのリンクをそこに張る。素材が無い環境もあるので links.conf には書かない
+# (links.conf はリンク元が無いと status が失敗する)
+herdr_app_assets_link() {
+  local src="${DOT_DIR}/wezterm/.wezterm/assets/sd_animation.webp"
+  local dst="${HERDR_APP_ASSET}"
+  [[ -e "$src" ]] || return 0
+  if [[ -L "$dst" && "$dst" -ef "$src" ]]; then
+    info "ok       ${dst}"
+    return 0
+  fi
+  mkdir -p "${dst%/*}"
+  if ln -sfn "$src" "$dst"; then
+    info "linked   ${dst}"
+  else
+    warn "herdr-app の素材をリンクできませんでした: ${dst}"
+  fi
+}
+
 # --- git のユーザー設定 (~/.gitconfig.local。git/.gitconfig から include される) ---
 
 gitconfig_local_setup() {

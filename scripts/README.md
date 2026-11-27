@@ -18,7 +18,7 @@ git clone git@github.com:Nepenthes-1123/dotfiles.git ~/dotfiles
 | `status` | 各リンクの状態を表示する。すべて正常なら終了コード 0 |
 | `prune [-n\|--dry-run]` | dotfiles を指しているが `links.conf` に無いリンクと、壊れたリンクを削除する。`-n` を付けると削除せずに対象だけを表示する |
 | `adopt <設定ファイル> <保存先>` | 既存の設定ファイルを dotfiles に移してリンクに置き換え、`links.conf` に追記する |
-| `assets` | 非公開素材 (wezterm の背景アニメーション) を取得・更新する |
+| `assets` | 非公開素材 (wezterm と herdr-app の背景アニメーション) を取得・更新し、herdr-app 用のリンク (`~/.config/herdr-app/assets/`) を張る。herdr-app の mod はアプリのフォルダの中しか読めないため、links.conf とは別に張る |
 | `export <写し先のリポジトリ>` | コミット済みの内容を規則に従って置き換え・除外し、別のリポジトリにコミットする。[dotfiles の写しを作る](#dotfiles-の写しを作る) を参照 |
 
 ## 構成

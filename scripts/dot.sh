@@ -46,6 +46,7 @@ cmd_setup() {
     assets_fetch
     log "herdr-app"
     herdr_app_install
+    herdr_app_assets_link
   fi
   log "シンボリックリンクを作成"
   links_apply
@@ -92,6 +93,7 @@ cmd_update() {
   if want_gui; then
     log "非公開素材を更新"
     assets_fetch
+    herdr_app_assets_link
   fi
   log "リンクの状態"
   links_status || warn "正常でないリンクがあります。'scripts/dot.sh link' で修復できます"
@@ -107,7 +109,7 @@ main() {
   status) links_status ;;
   prune) links_prune "$@" ;;
   adopt) links_adopt "$@" ;;
-  assets) assets_fetch ;;
+  assets) assets_fetch && herdr_app_assets_link ;;
   export) export_run "$@" ;;
   help | -h | --help) usage ;;
   *)
