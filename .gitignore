@@ -124,6 +124,8 @@ wezterm/.wezterm/assets/
 !herdr-app/mods/wez-status/leader.json
 !herdr-app/mods/os-toast/main.js
 !herdr-app/mods/os-toast/mod.json
+!herdr-app/mods/sd-anim/main.js
+!herdr-app/mods/sd-anim/mod.json
 
 # starship セッティング
 !starship/starship.toml

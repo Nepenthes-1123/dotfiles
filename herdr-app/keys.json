@@ -63,7 +63,8 @@
     "ctrl-shift-q": "pane.close",
     "cmd-q": "pane.close",
 
-    "ctrl-space": "wez-status.leader"
+    "ctrl-space": "wez-status.leader",
+    "ctrl-shift-alt-b": "wez-status.anim"
   },
   "terminal": {
     "ctrl-shift-c": "terminal.copy",
