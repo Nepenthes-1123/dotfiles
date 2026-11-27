@@ -40,11 +40,11 @@ hc machine ls
 
 | ファイル | 中身 | 元の WezTerm 設定 |
 | --- | --- | --- |
-| `keys.json` | キーバインド全部 (LEADER は `ctrl-space` の後に 1 キー) | `keybindings.lua` |
+| `keys.json` | キーバインド (LEADER の後のキーは `mods/wez-status/leader.json`) | `keybindings.lua` |
 | `settings.json` | フォント・行の高さ・テーマ | `.wezterm.lua` |
 | `themes/sakura.json` | Sakura の配色 (iTerm2-Color-Schemes と同じ色) と、タブ・サイドバーの色 | `color_scheme`、`colors.lua` |
 | `layouts/wezterm.json` | 下にタブバーと右ステータス、サイドバーは隠す、非アクティブペーンを暗く、背景の透過 | `format.lua`、`background.lua` |
-| `mods/wez-status/` | 右ステータス (モード表示と時刻)、リサイズモード、ワークツリーのダイアログを開く | `status.lua`、`key_tables.resize_pane` |
+| `mods/wez-status/` | 右ステータス (モード表示と時刻)、LEADER モード (`leader.json`)、リサイズモード、サイドバーの折りたたみ、ワークツリーのダイアログを開く | `status.lua`、`leader`、`key_tables.resize_pane` |
 | `mods/os-toast/` | エージェントの通知 (needs you / finished) を OS の通知にも出す | (新規) |
 
 ## キーの対応
@@ -78,7 +78,7 @@ herdr-app 自体がマルチプレクサなので、`herdr.lua` の「herdr の�
 | `LEADER S` | ワークスペース作成 | `space.new` |
 | `LEADER $` | ワークスペース名の変更 | `space.rename` |
 | `LEADER n` / `o` / `x` | herdr のワークツリー作成 / 開く / 削除 | herdr-app のワークツリーのダイアログ |
-| `LEADER e` | herdr のサイドバー | `layout.toggle:sidebar` |
+| `LEADER e` | herdr のサイドバー | `wez-status.sidebar` (消さずに細いレールと元の幅で切り替える。herdr の compact 表示) |
 | `LEADER d` | herdr のデタッチ | `window.close` (端末は herdr-core で動き続ける) |
 | `LEADER T` | herdr の外のシェル | `space.new` をこのマシン (Windows 側) に作る |
 | `ctrl-backspace` | 前の単語を削除 | `send:` で Ctrl+W を送る |
@@ -86,12 +86,23 @@ herdr-app 自体がマルチプレクサなので、`herdr.lua` の「herdr の�
 
 mac 用の `cmd-` のキーも同じファイルに入れてある (WezTerm の `SUPER` と同じ)。
 
+## LEADER
+
+`ctrl-space` は `wez-status.leader` だけに割り当て、その後の 1 キーは `mods/wez-status/leader.json` で決める。
+keys.json の連続キー (`"ctrl-space s"`) を使わないのは、GPUI が待っている途中の状態を mod から読めず
+右下に `LEADER` を出せないのと、待ち時間が 1 秒固定で変えられないため。
+
+- `timeout_ms`: 何も押さずに LEADER を抜けるまでの時間 (WezTerm と同じ 2000)
+- `keys`: キーと動作。キーは GPUI の書き方 (`s`、`shift-s`、`escape`)。Windows では Shift と数字・記号の組み合わせは
+  Shift を外した記号になる (`shift-4` ではなく `$`)。動作は keys.json と同じ書き方 (`"name"`、`"name:値"`、`{ "command", "args" }`)
+- 割り当ての無いキーと Esc は、何もせずに LEADER を抜ける
+- `leader.json` は保存するとすぐ読み直す。壊れた JSON はエラーのトーストを出し、直前の割り当てで動き続ける。
+  `main.js` を変えたときは herdr-app の再起動が要る
+
 ## 移せなかったもの
 
 | WezTerm の設定 | 理由 | 代わり |
 | --- | --- | --- |
-| LEADER の待ち時間 2 秒 | herdr-app (GPUI) は 1 秒固定 | 無し。慣れるか、herdr-app をフォークする |
-| ステータスの LEADER 表示 | LEADER を押した途中の状態を mod から読めない | 無し (リサイズモードは表示される) |
 | ステータスのバッテリー | mod からバッテリーを読めない | 無し |
 | コピーモード (`ctrl-shift-x`)、`copy_mode`・`search_mode` のキーテーブル | herdr-app にコピーモードが無い | マウス選択 (`copy_on_select`)、`ctrl-shift-f` の検索 |
 | QuickSelect (`ctrl-shift-space`) | 無い | 無し |
@@ -108,7 +119,7 @@ mac 用の `cmd-` のキーも同じファイルに入れてある (WezTerm の 
 
 実機で最初に試してほしいもの。合わなければ数字やキーを直す。
 
-- [ ] `ctrl-space` に続けて `s` `r` `e` などが効き、nvim などに余計な Ctrl+Space が届かない
+- [ ] `ctrl-space` で右下が `LEADER` になり、続けて `s` `r` `e` などが効く。2 秒で抜け、nvim などに余計な Ctrl+Space が届かない
 - [ ] `LEADER r` のリサイズモードで h/j/k/l が効き、Esc でキー入力がペーンに戻る
 - [ ] `ctrl-alt-shift-h/j/k/l` が効く (Windows では Ctrl+Alt が AltGr として扱われることがある)
 - [ ] `¥` キーで `\` が入る (JIS 配列で herdr-app が `¥` をどう受け取るか未確認。不要なら `keys.json` から消す)

@@ -1,0 +1,26 @@
+{
+  "timeout_ms": 2000,
+  "keys": {
+    "s": "mod.open:picker",
+    "t": "mod.open:picker",
+    "shift-s": "space.new",
+    "$": "space.rename",
+    "shift-4": "space.rename",
+    "n": "wez-status.worktree-new",
+    "o": "wez-status.worktree-open",
+    "x": "wez-status.worktree-remove",
+    "1": "space.select:1",
+    "2": "space.select:2",
+    "3": "space.select:3",
+    "4": "space.select:4",
+    "5": "space.select:5",
+    "6": "space.select:6",
+    "7": "space.select:7",
+    "8": "space.select:8",
+    "9": "space.select:9",
+    "r": "wez-status.resize",
+    "d": "window.close",
+    "e": "wez-status.sidebar",
+    "shift-t": { "command": "space.new", "args": { "machine": "" } }
+  }
+}

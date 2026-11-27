@@ -121,6 +121,7 @@ wezterm/.wezterm/assets/
 !herdr-app/layouts/wezterm.json
 !herdr-app/mods/wez-status/main.js
 !herdr-app/mods/wez-status/mod.json
+!herdr-app/mods/wez-status/leader.json
 !herdr-app/mods/os-toast/main.js
 !herdr-app/mods/os-toast/mod.json
 
