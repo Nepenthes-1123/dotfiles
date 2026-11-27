@@ -20,6 +20,10 @@
     "color": "border"
   },
   "theme": "sakura",
+  "colors": {
+    "background": "#18131e00",
+    "canvas": "#22162200"
+  },
   "window_blur": true,
   "terminal_opacity": 0,
   "toast": "os-toast",
@@ -108,7 +112,7 @@
                 "pane": {
                   "gap": 4,
                   "radius": 6,
-                  "background": "#18131eb3",
+                  "background": "#18131e33",
                   "lone": true,
                   "border": {
                     "width": 1,

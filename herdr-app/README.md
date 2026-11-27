@@ -43,7 +43,7 @@ hc machine ls
 | `keys.json` | キーバインド (LEADER の後のキーは `mods/wez-status/leader.json`) | `keybindings.lua` |
 | `settings.json` | フォント・行の高さ・テーマ | `.wezterm.lua` |
 | `themes/sakura.json` | Sakura の配色 (iTerm2-Color-Schemes と同じ色) と、タブ・サイドバーの色 | `color_scheme`、`colors.lua` |
-| `layouts/wezterm.json` | 下にタブバーと右ステータス、サイドバーは隠す、非アクティブペーンを暗く、背景の透過 | `format.lua`、`background.lua` |
+| `layouts/wezterm.json` | 下にタブバーと右ステータス、サイドバーは細いレールで始める、非アクティブペーンを暗く、背景の透過 | `format.lua`、`background.lua` |
 | `mods/wez-status/` | 右ステータス (モード表示と時刻)、LEADER モード (`leader.json`)、リサイズモード、サイドバーの折りたたみ、ワークツリーのダイアログを開く | `status.lua`、`leader`、`key_tables.resize_pane` |
 | `mods/os-toast/` | エージェントの通知 (needs you / finished) を OS の通知にも出す | (新規) |
 
@@ -110,6 +110,7 @@ keys.json の連続キー (`"ctrl-space s"`) を使わないのは、GPUI が待
 | スクロールバックの消去 (`ctrl-shift-b`) | コマンドが無い | シェルで `clear` |
 | 設定の再読み込み (`ctrl-shift-r`) | herdr-app は保存すると自動で読み直す | 不要 |
 | デバッグ表示 (`ctrl-shift-d`) | 無い | 無し |
+| ぼかし無しの透過 (`window_background_opacity = 0.7`) | herdr-app の透過は Windows のアクリル (すりガラス) だけで、ぼかしの強さも変えられない | すりガラスのまま、ペーンの背景を 20% (`#18131e33`) にした。Windows の「透明効果」がオフだと透けない |
 | 背景の家紋画像・右下のアニメーション、`ctrl-shift-alt-b` | レイアウトの背景画像は大きさと不透明度を指定できない | 必要なら floating block の mod で描く |
 | 游明朝・Hiragino へのフォールバック指定 | フォントは 1 つしか指定できない | 日本語は OS のフォールバックに任せる |
 | `ctrl-9` で最後のタブ | `tab.select` は位置だけ | 9 番目のタブ |
@@ -124,6 +125,7 @@ keys.json の連続キー (`"ctrl-space s"`) を使わないのは、GPUI が待
 - [ ] `ctrl-alt-shift-h/j/k/l` が効く (Windows では Ctrl+Alt が AltGr として扱われることがある)
 - [ ] `¥` キーで `\` が入る (JIS 配列で herdr-app が `¥` をどう受け取るか未確認。不要なら `keys.json` から消す)
 - [ ] フォントの大きさ: WezTerm の 13 はポイント、herdr-app はピクセルなので 17 にした
-- [ ] 背景の透過とペーンの暗さ (`layouts/wezterm.json` の `background`、`veil` 0.6、`terminal_opacity`)
+- [x] 背景の透過。アプリの一番外側はテーマの `background` で塗られるため、レイアウトの `colors` で `background` と `canvas` を透明にしている。透け具合はペーンの `background` の不透明度で決める
+- [ ] ペーンの暗さ (`veil` 0.6)
 - [ ] エージェントが blocked になったとき Windows の通知が出る (Windows PowerShell 5.1 を使う)
 - [ ] タブバーを下に移したので、ウィンドウはタブバーをドラッグして動かす。mac では左上の信号ボタンがペーンに重なるかもしれない
