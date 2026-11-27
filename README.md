@@ -17,6 +17,7 @@ macOS・Ubuntu・Windows (WSL2) で共通に使う設定ファイル一式。
 | `git/` | `.gitconfig` (共通) と `.gitconfig.private` (個人用のユーザー設定) | |
 | `starship/` | プロンプト | |
 | `herdr/` | herdr (エージェントマルチプレクサ) | |
+| `herdr-app/` | herdr-app (herdr-core の端末を表示する GUI)。WezTerm の操作感に合わせたキー・配色・レイアウトと mod | [herdr-app/README.md](herdr-app/README.md) |
 | `lazygit/` | lazygit (配色は WezTerm・starship の Sakura に合わせる) | |
 | `mise/` | mise で入れる CLI ツールの一覧 (`config.toml`) | |
 | `gtodo-md/` | gtodo と gtodo-md.nvim が共有するデータディレクトリの場所 (`config.json`)。Neovim 版の既定の場所に揃えている | |

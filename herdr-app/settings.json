@@ -1,0 +1,8 @@
+{
+  "theme": "sakura",
+  "font": "JetBrains Mono",
+  "font_size": 17,
+  "font_weight": 400,
+  "terminal_line_height": 0.9,
+  "copy_on_select": true
+}

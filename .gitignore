@@ -113,6 +113,17 @@ wezterm/.wezterm/assets/
 !wezterm/.wezterm/herdr.lua
 !wezterm/.wezterm/shell.lua
 
+# herdr-app セッティング
+!herdr-app/README.md
+!herdr-app/keys.json
+!herdr-app/settings.json
+!herdr-app/themes/sakura.json
+!herdr-app/layouts/wezterm.json
+!herdr-app/mods/wez-status/main.js
+!herdr-app/mods/wez-status/mod.json
+!herdr-app/mods/os-toast/main.js
+!herdr-app/mods/os-toast/mod.json
+
 # starship セッティング
 !starship/starship.toml
 

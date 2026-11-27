@@ -1,0 +1,119 @@
+# WezTerm の設定を herdr-app に移したもの
+
+dotfiles の `wezterm/` (2026-11-27 時点) を、herdr-app 0.1.18 の設定に書き換えたもの。
+`mods/os-toast/main.js` は herdr-app の toast mod (Apache-2.0) を元にしている。
+herdr-app のソースと照合してあるが、実機ではまだ試していない。
+
+## 入れ方
+
+`scripts/dot.sh setup` が herdr-app と herdr-core を入れ、このフォルダのファイルを `~/.config/herdr-app/` にリンクする
+(Windows では `%USERPROFILE%\.config\herdr-app`。リンクは `scripts/links.conf`)。
+WSL を使う Windows では、Windows 側 (Git Bash) → WSL の中の順に実行すると、WSL が Windows 側の herdr-core に
+`wsl` という名前のマシンとして登録される。
+
+リンクするのは、このフォルダにあるファイルとフォルダだけ。`~/.config/herdr-app/` の他のもの
+(`AGENTS.md`、`view.json`、同梱のテーマ・レイアウト・mod、mod のデータの `data/`) は herdr-app が書き換えるのでリンクしない。
+
+- `themes/` と `layouts/` はファイル単位でリンクする。herdr-app が同梱のテーマとレイアウトを同じフォルダに書き込むため
+- 同梱のレイアウトと同じ名前のファイルを編集すると、herdr-app が別名に退避して同梱のものを書き戻す。
+  レイアウトを足すときは、同梱に無い名前にする
+- `settings.json` はズームなど herdr-app 自身の値も書き戻す (リンクは壊さず、リンク先のこのファイルに書く)。
+  コミット前に差分を確認する
+
+初回の確認:
+
+1. 最初のスペースを WSL で作る: `herdr-app do space.new --machine wsl`。
+   以後、キー操作で作るスペースは、表示中のスペースと同じマシンにできる
+2. レイアウトを `wezterm` に切り替える: `herdr-app do layout.switch --name wezterm` (設定画面のレイアウト一覧からも選べる)
+3. mod を確かめる: `herdr-app check ~/.config/herdr-app/mods/wez-status` と `.../os-toast`
+4. `herdr-app status` にエラーが無いこと
+
+WSL の登録を手で行うときは、PowerShell 7 (`pwsh`) で次を実行する。Windows PowerShell 5.1 や cmd では引用符が崩れる。
+`Ubuntu` は `wsl -l -v` に出るディストリビューション名に合わせる。
+
+```powershell
+hc machine add --via 'wsl.exe -d Ubuntu -e sh -c' --name wsl
+hc machine ls
+```
+
+## 入っているもの
+
+| ファイル | 中身 | 元の WezTerm 設定 |
+| --- | --- | --- |
+| `keys.json` | キーバインド全部 (LEADER は `ctrl-space` の後に 1 キー) | `keybindings.lua` |
+| `settings.json` | フォント・行の高さ・テーマ | `.wezterm.lua` |
+| `themes/sakura.json` | Sakura の配色 (iTerm2-Color-Schemes と同じ色) と、タブ・サイドバーの色 | `color_scheme`、`colors.lua` |
+| `layouts/wezterm.json` | 下にタブバーと右ステータス、サイドバーは隠す、非アクティブペーンを暗く、背景の透過 | `format.lua`、`background.lua` |
+| `mods/wez-status/` | 右ステータス (モード表示と時刻)、リサイズモード、ワークツリーのダイアログを開く | `status.lua`、`key_tables.resize_pane` |
+| `mods/os-toast/` | エージェントの通知 (needs you / finished) を OS の通知にも出す | (新規) |
+
+## キーの対応
+
+herdr-app 自体がマルチプレクサなので、`herdr.lua` の「herdr のペーンなら prefix キーを送る」切り替えは要らなくなった。
+各キーは herdr-app のコマンドに直接つながる。
+
+| キー | WezTerm (herdr 外 / herdr 内) | herdr-app |
+| --- | --- | --- |
+| `ctrl-tab` / `ctrl-shift-tab` | タブ移動 | `tab.next` / `tab.prev` |
+| `ctrl-1`〜`9` | タブ選択 | `tab.select` (9 は 9 番目。WezTerm の「最後のタブ」ではない) |
+| `ctrl-shift-1`〜`9`、`LEADER 1`〜`9` | WezTerm のタブ / herdr のワークスペース | `space.select` |
+| `ctrl-shift-t` | 新しいタブ | `tab.new` |
+| `ctrl-shift-w` | タブを閉じる | `tab.close` (確認あり) |
+| `ctrl-,` / `ctrl-.` | 下に分割 / 右に分割 | `pane.split:down` / `pane.split:right` |
+| `ctrl-shift-q` | ペーンを閉じる | `pane.close` |
+| `ctrl-shift-h/j/k/l`、`ctrl-shift-矢印` | ペーン移動 | `pane.go` |
+| `ctrl-alt-shift-h/j/k/l`、矢印 | ペーンのサイズ変更 | `pane.resize` (20px ずつ) |
+| `LEADER r` | リサイズモード | `wez-status` mod のリサイズモード (h/j/k/l・矢印、Esc・Enter・Ctrl+C で抜ける) |
+| `ctrl-shift-z` | ズーム | `pane.zoom` |
+| `ctrl-shift-pageup/down` | タブの並べ替え | `tab.move` |
+| `shift-pageup/down` | スクロール | `terminal.scroll` |
+| `ctrl-shift-c` / `v`、`ctrl-insert` / `shift-insert` | コピー / 貼り付け | `terminal.copy` / `terminal.paste` |
+| `ctrl-shift-f` | 検索 | `terminal.search` |
+| `ctrl-shift-p` | コマンドパレット | `app.palette` |
+| `ctrl-shift-<` / `>` / `ctrl-0` | 文字の大きさ | `app.zoom_out` / `zoom_in` / `zoom_reset` (アプリ全体の拡大縮小) |
+| `ctrl-shift-m` | 隠す | `window.minimize` |
+| `ctrl-shift-n` | 新しいウィンドウ | `space.new` (herdr-app は 1 ウィンドウなので、スペースで代用) |
+| `alt-enter` | 全画面 | `window.maximize` (全画面のコマンドは無い) |
+| `LEADER s`、`LEADER t` | ワークスペース選択 / herdr セッション選択 | `mod.open:picker` (スペースとタブの絞り込み) |
+| `LEADER S` | ワークスペース作成 | `space.new` |
+| `LEADER $` | ワークスペース名の変更 | `space.rename` |
+| `LEADER n` / `o` / `x` | herdr のワークツリー作成 / 開く / 削除 | herdr-app のワークツリーのダイアログ |
+| `LEADER e` | herdr のサイドバー | `layout.toggle:sidebar` |
+| `LEADER d` | herdr のデタッチ | `window.close` (端末は herdr-core で動き続ける) |
+| `LEADER T` | herdr の外のシェル | `space.new` をこのマシン (Windows 側) に作る |
+| `ctrl-backspace` | 前の単語を削除 | `send:` で Ctrl+W を送る |
+| `¥` / `alt-¥` | `\` / `¥` を送る | `send:` (下の「確かめること」を参照) |
+
+mac 用の `cmd-` のキーも同じファイルに入れてある (WezTerm の `SUPER` と同じ)。
+
+## 移せなかったもの
+
+| WezTerm の設定 | 理由 | 代わり |
+| --- | --- | --- |
+| LEADER の待ち時間 2 秒 | herdr-app (GPUI) は 1 秒固定 | 無し。慣れるか、herdr-app をフォークする |
+| ステータスの LEADER 表示 | LEADER を押した途中の状態を mod から読めない | 無し (リサイズモードは表示される) |
+| ステータスのバッテリー | mod からバッテリーを読めない | 無し |
+| コピーモード (`ctrl-shift-x`)、`copy_mode`・`search_mode` のキーテーブル | herdr-app にコピーモードが無い | マウス選択 (`copy_on_select`)、`ctrl-shift-f` の検索 |
+| QuickSelect (`ctrl-shift-space`) | 無い | 無し |
+| 文字の選択 (`ctrl-shift-u`) | 無い | OS の文字入力 |
+| スクロールバックの消去 (`ctrl-shift-b`) | コマンドが無い | シェルで `clear` |
+| 設定の再読み込み (`ctrl-shift-r`) | herdr-app は保存すると自動で読み直す | 不要 |
+| デバッグ表示 (`ctrl-shift-d`) | 無い | 無し |
+| 背景の家紋画像・右下のアニメーション、`ctrl-shift-alt-b` | レイアウトの背景画像は大きさと不透明度を指定できない | 必要なら floating block の mod で描く |
+| 游明朝・Hiragino へのフォールバック指定 | フォントは 1 つしか指定できない | 日本語は OS のフォールバックに任せる |
+| `ctrl-9` で最後のタブ | `tab.select` は位置だけ | 9 番目のタブ |
+| 状態に応じたペーン枠の色 | 枠の色は通常とフォーカスの 2 つだけ | 各ペーンのヘッダーに状態が出る (herdr-app 標準) |
+
+## 確かめること
+
+実機で最初に試してほしいもの。合わなければ数字やキーを直す。
+
+- [ ] `ctrl-space` に続けて `s` `r` `e` などが効き、nvim などに余計な Ctrl+Space が届かない
+- [ ] `LEADER r` のリサイズモードで h/j/k/l が効き、Esc でキー入力がペーンに戻る
+- [ ] `ctrl-shift-1`〜`9` が効く (Shift と数字の組み合わせを GPUI がどう受け取るか、キーボード配列で変わる)
+- [ ] `ctrl-alt-shift-h/j/k/l` が効く (Windows では Ctrl+Alt が AltGr として扱われることがある)
+- [ ] `¥` キーで `\` が入る (JIS 配列で herdr-app が `¥` をどう受け取るか未確認。不要なら `keys.json` から消す)
+- [ ] フォントの大きさ: WezTerm の 13 はポイント、herdr-app はピクセルなので 17 にした
+- [ ] 背景の透過とペーンの暗さ (`layouts/wezterm.json` の `background`、`veil` 0.6、`terminal_opacity`)
+- [ ] エージェントが blocked になったとき Windows の通知が出る (Windows PowerShell 5.1 を使う)
+- [ ] タブバーを下に移したので、ウィンドウはタブバーをドラッグして動かす。mac では左上の信号ボタンがペーンに重なるかもしれない
