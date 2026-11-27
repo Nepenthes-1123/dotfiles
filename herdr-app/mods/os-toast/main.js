@@ -40,7 +40,10 @@ function osNotify(title, body) {
       "$n = $x.GetElementsByTagName('text')",
       `$n.Item(0).AppendChild($x.CreateTextNode(${decode(title)})) > $null`,
       `$n.Item(1).AppendChild($x.CreateTextNode(${decode(body)})) > $null`,
-      "$id = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe'",
+      // 通知の送り主は AppID で決まる。herdr-app は AppID を明示しないため、Windows はスタートメニューの
+      // ショートカットが指す exe のパスを AppID にする。それが無い環境では PowerShell 名義で出す
+      "$id = Join-Path $env:LOCALAPPDATA 'Programs\\herdr-app\\herdr-app.exe'",
+      "if (-not (Test-Path $id)) { $id = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe' }",
       "[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($id).Show([Windows.UI.Notifications.ToastNotification]::new($x))",
     ].join("; ");
     job = exec("powershell.exe", ["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", script]);
