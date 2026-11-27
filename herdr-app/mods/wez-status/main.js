@@ -61,6 +61,7 @@ export default class WezStatus extends View {
   command(name) {
     if (name === "resize") {
       this.mode = "RESIZE";
+      this.hadFocus = false;
       this.handle.focus();
     } else if (name === "sidebar") {
       toggleSidebar();
@@ -100,6 +101,13 @@ export default class WezStatus extends View {
   }
 
   render() {
+    // クリックやコマンドでフォーカスが外れると Esc を受け取れず、表示だけ RESIZE のまま残るため、
+    // 一度フォーカスを得た後に失ったらモードを抜ける。focus() 直後はまだフォーカスが無いことがあるので、
+    // 得る前の描画では抜けない
+    if (this.mode === "RESIZE") {
+      if (this.handle.is_focused()) this.hadFocus = true;
+      else if (this.hadFocus) this.mode = "NORMAL";
+    }
     const cell = (bg, fg, text) => div().h_full().px(10).flex().items_center().bg(bg).text_color(fg).child(text);
     return h_flex()
       .id("wez-status")
