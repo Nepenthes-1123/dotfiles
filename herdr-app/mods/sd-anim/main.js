@@ -3,6 +3,9 @@
 // 素材は非公開の dotfiles-assets にあり、GPUI は APNG を動かさないためアニメーション WebP を使う。
 // image() はアプリのフォルダからの相対パスしか読まない (絶対パスと .. は拒否される) ため、
 // dot.sh (herdr_app_assets_link) が素材へのリンクを assets/ に張っている。
+// 一覧の後ろに敷く背景にしないのは、herdr-app 0.1.18 ではできないため。ノードの background 画像は
+// id の無い img で描かれて動かず (GPUI は id のある img だけを動かす)、大きさもノード全体の cover/contain
+// だけで濃さも指定できない。ノードはどれも overflow_hidden なので、隣のノードの後ろにも回り込めない。
 
 import { View, div, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
