@@ -27,6 +27,8 @@ const TEXT = "#fee6ee";
 const MODE = { NORMAL: "#cbb6ff", RESIZE: "#f59574", LEADER: "#f59574", JUMP: "#f59574" };
 // 左手のホームポジションから順に割り振る
 const JUMP_KEYS = "asdfghjklqwertyuiopzxcvbnm";
+// キーボードをこの mod に取るコマンド
+const MODES = new Set(["wez-status.jump", "wez-status.resize"]);
 const STEP = 20; // px。WezTerm の AdjustPaneSize 1 セルの代わり
 const DIRS = { h: "left", left: "left", l: "right", right: "right", k: "up", up: "up", j: "down", down: "down" };
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -248,9 +250,16 @@ export default class WezStatus extends View {
   // LEADER の次の 1 キー。割り当てが無いキーと Esc は何もせずに抜ける
   leaderKey(e, cx) {
     const action = this.leader.keys[e.keystroke];
-    this.leave();
+    const { name, args } = action == null ? { name: "" } : parseAction(action);
+    // ペーンへ戻す pane.focus はアプリ側で後から効き、続けて入るモードが取ったキーボードを奪い返すため、
+    // モードに入るときは戻さない
+    if (MODES.has(name)) {
+      this.mode = "NORMAL";
+      this.leaderTimer?.cancel();
+    } else {
+      this.leave();
+    }
     if (action == null) return;
-    const { name, args } = parseAction(action);
     if (name.startsWith(SELF)) {
       this.command(name.slice(SELF.length), cx, args);
     } else {
