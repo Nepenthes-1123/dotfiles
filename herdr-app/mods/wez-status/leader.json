@@ -1,7 +1,7 @@
 {
   "timeout_ms": 2000,
   "keys": {
-    "s": "mod.open:picker",
+    "s": "mod.open:agent-goto",
     "t": "mod.open:picker",
     "shift-s": "space.new",
     "$": "space.rename",
