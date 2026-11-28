@@ -8,7 +8,7 @@
 // 同梱版からの変更 (本家の更新を取り込むときに見比べる箇所):
 //   - bare ルートのスペースを親として扱い、その worktree のスペースを下にツリーで並べる
 //   - 名前を付けていない worktree のスペースに「リポジトリ/ブランチ」の名前を付ける
-//   - ツリーの中では、親と重なる「リポジトリ/」を省いて表示する
+//   - ツリーの中では、親と重なる「リポジトリ/」を省いて表示する。bare ルートの行にはリポジトリ名を添えない
 //   - 親の行の右端のボタンで、リポジトリごとに worktree を畳める (選択中のスペースは畳んでも出す)
 
 import { View, div, svg } from "gpui-kit";
@@ -478,7 +478,8 @@ export default class Spaces extends View {
       return text === fullName || text === label;
     };
     const branch = same(raw) || raw === "master" || raw === "main" ? "" : raw;
-    const repo = tree || same(g.name) ? "" : g.name;
+    // bare ルートは親としてツリーの先頭に立ち、名前と下の行でリポジトリが分かるので出さない
+    const repo = tree || g.bare || same(g.name) ? "" : g.name;
     const where = [repo, branch].filter(Boolean).join(" \u00b7 ");
     return h_flex()
       .flex_auto()
