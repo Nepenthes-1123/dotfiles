@@ -166,7 +166,6 @@ export default class WezStatus extends View {
       layout: { type: "column", children: [{ type: "block", content: { terminal } }] },
     });
     this.popups.set(terminal, { overlay, seen: false, started: Date.now() });
-    run("pane.focus", { terminal });
   }
 
   // 端末の一覧はコアから遅れて届くので、一度見えてから消えたら終わったとみなす。
