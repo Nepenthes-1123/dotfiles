@@ -56,6 +56,24 @@ async function vaultFiles(on) {
   return { root, files: await lines("git", ["ls-files", "-z", "-co", "--exclude-standard", "--", "*.md"], { cwd: root, on }, "\0") };
 }
 
+// GitHub の alert と Obsidian の callout (`> [!NOTE] 見出し`) の印。別名は Obsidian に合わせる
+const CALLOUT = [
+  ["\u2139\ufe0f", "note info"],
+  ["\ud83d\udca1", "tip hint"],
+  ["\u2757", "important"],
+  ["\u26a0\ufe0f", "warning attention caution"],
+  ["\ud83d\uded1", "danger error"],
+  ["\u2611\ufe0f", "todo"],
+  ["\ud83d\udccb", "abstract summary tldr"],
+  ["\u2705", "success check done"],
+  ["\u2753", "question help faq"],
+  ["\u274c", "failure fail missing"],
+  ["\ud83d\udc1e", "bug"],
+  ["\ud83d\udcdd", "example"],
+  ["\ud83d\udcac", "quote cite"],
+];
+const calloutIcon = (type) => CALLOUT.find(([, names]) => names.split(" ").includes(type))?.[0] ?? "\ud83d\udccc";
+
 // Obsidian の書き方のうち TextView が知らないものを、普通の Markdown に直す。コードの中は変えない
 function prepare(text) {
   let head = "";
@@ -66,8 +84,14 @@ function prepare(text) {
   }
   const wiki = /!?\[\[([^\]|#]*)(#[^\]|]*)?(?:\|([^\]]*))?\]\]/g;
   return head + text.split(/(^```[\s\S]*?^```)/m)
-    .map((part, i) => (i % 2 ? part : part.replace(wiki, (_m, target, heading, alias) =>
-      `[${alias || target + (heading ?? "")}](wiki:${encodeURIComponent(target.trim())})`)))
+    .map((part, i) => (i % 2 ? part : part
+      .replace(wiki, (_m, target, heading, alias) =>
+        `[${alias || target + (heading ?? "")}](wiki:${encodeURIComponent(target.trim())})`)
+      // 印と見出しを太字の 1 行にする。折りたたみの +/- は無視して常に開いて出す
+      .replace(/^((?:>\s?)+)\[!([A-Za-z-]+)\][+-]?[ \t]*(.*)$/gm, (_m, quote, type, title) => {
+        const name = type.toLowerCase();
+        return `${quote}**${calloutIcon(name)} ${title.trim() || name[0].toUpperCase() + name.slice(1)}**`;
+      })))
     .join("");
 }
 
