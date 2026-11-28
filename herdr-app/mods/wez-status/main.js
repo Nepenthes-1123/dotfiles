@@ -7,7 +7,7 @@
 //   wez-status.worktree-remove  ワークツリーを削除
 //   wez-status.sidebar          サイドバーを細いレールと元の幅で切り替える (herdr の compact 表示相当)
 //   wez-status.jump             ラベルジャンプ。今のタブのペイン・今のスペースのタブ・スペース・エージェントに
-//                               ラベルを出し、打ったラベルの先へ移る。ラベルは wez-pane・wez-tabs・gwt-spaces・
+//                               ラベルを出し、打ったラベルの先へ移る。マシンの開閉と新しいスペースもラベルで選べる。ラベルは wez-pane・wez-tabs・gwt-spaces・
 //                               wez-agents が shared("jump") を見て描く
 //   wez-status.popup {argv}     argv を選択中のペーンのフォルダで起動し、画面の上に重ねて開く (herdr の type = "popup")。
 //                               終わると閉じる。leader.json から引数付きで呼ぶ
@@ -19,7 +19,7 @@
 
 import { View, div } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { run, openOverlay, closeOverlay, spaces, panes, agents, focused, terminals, hc, nextCommand, layout, shared, setShared, window, appHome, readTextFile, watchFolder, notify, commands, settings } from "herdr";
+import { run, openOverlay, closeOverlay, spaces, panes, agents, machines, focused, terminals, hc, nextCommand, layout, shared, setShared, window, appHome, readTextFile, watchFolder, notify, commands, settings } from "herdr";
 
 // colors.lua の配色
 const FADE = ["#8a3375", "#9f377e", "#b33c86", "#c54390", "#d64b9f", "#e55ea8", "#f071b5"];
@@ -154,6 +154,7 @@ export default class WezStatus extends View {
       ...panes().filter((p) => tab && p.tab === tab.id).map((p) => [`pane:${p.pane}`, "pane.focus", { pane: p.pane }]),
       ...(space?.tabs ?? []).map((t) => [`tab:${t.id}`, "tab.select", { id: t.id }]),
       ...all.map((s) => [`space:${s.id}`, "space.select", { id: s.id }]),
+      ...this.machineTargets(all),
       ...agents().map((a) => [`agent:${a.address}`, "agent.focus", { terminal: a.address }]),
     ];
     if (targets.length === 0) return;
@@ -164,6 +165,16 @@ export default class WezStatus extends View {
     this.typed = "";
     setShared("jump", { labels: Object.fromEntries(targets.map(([key], i) => [key, name(i)])), typed: "" });
     this.enter("JUMP");
+  }
+
+  // gwt-spaces はリモートのマシンがあるときだけ、マシンごとの見出し (開閉) と新しいスペースのボタンを出す
+  machineTargets(all) {
+    const remote = new Set([...all.map((s) => s.machine), ...machines().map((m) => m.name)].filter(Boolean));
+    if (remote.size === 0) return [];
+    return [null, ...[...remote].sort()].flatMap((m) => [
+      [`machine:${m ?? ""}`, `gwt-spaces.fold:${m ?? ""}`, {}],
+      [`new:${m ?? ""}`, "space.new", { machine: m ?? "" }],
+    ]);
   }
 
   jumpKey(e) {

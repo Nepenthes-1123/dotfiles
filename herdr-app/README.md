@@ -50,7 +50,7 @@ hc machine ls
 | `mods/wez-agents/` | サイドバーのエージェント一覧。同梱の `agents` mod の複製で、ラベルジャンプのラベルを描く | (新規) |
 | `mods/os-toast/` | エージェントの通知 (needs you / finished) を OS の通知にも出す | (新規) |
 | `mods/gwt-worktree/` | worktree の作成・開く・削除のダイアログ。同梱の `worktree` mod の複製で、gwt-init の構成 (`<project>/.git` が実体の bare) では `<project>/<ブランチ名>` に作り、bare ルートのスペースからも操作できる。削除のときに `b` でマージ済みのブランチも消せる | herdr の `[worktrees]`、`gwt-init` |
-| `mods/gwt-spaces/` | サイドバーのスペース一覧。同梱の `spaces` mod の複製で、bare ルートのスペースを親にして worktree をツリーで並べ、worktree のスペースに `リポジトリ/ブランチ`、bare ルートのスペースに `リポジトリ` の名前を付ける (ツリーの中ではブランチだけ表示)。親の行の右端のボタンでリポジトリごとに畳める。ラベルジャンプのラベルも描く | herdr のサイドバー |
+| `mods/gwt-spaces/` | サイドバーのスペース一覧。同梱の `spaces` mod の複製で、bare ルートのスペースを親にして worktree をツリーで並べ、worktree のスペースに `リポジトリ/ブランチ`、bare ルートのスペースに `リポジトリ` の名前を付ける (ツリーの中ではブランチだけ表示)。親の行の右端のボタンでリポジトリごとに畳める。ラベルジャンプのラベルも描き、`gwt-spaces.fold:<マシン名>` でマシンを開閉する | herdr のサイドバー |
 | `mods/agent-goto/` | エージェントとペーンの端末を探して移る (`LEADER s`)。TUI の Go to と同じく、開いた直後は `j`/`k` で行、`←`/`→` でスペース、`a`/`b`/`w`/`i`/`d` で状態 (すべて・blocked・working・idle・done) を絞り込み、`/` で文字の検索 (名前・スペース・タブ・フォルダ・状態の言葉) に入る | herdr の Go to (`prefix+g`) |
 | `mods/sd-anim/` | 透過アニメーション。レイアウトのサイドバー下部のブロックに置く (`ctrl-shift-alt-b` の `layout.toggle:sd-anim` で表示を切り替え、レールに畳んでいる間は描かない) | `background.lua` の 3 層目 |
 
@@ -86,7 +86,7 @@ herdr-app 自体がマルチプレクサなので、`herdr.lua` の「herdr の�
 | `LEADER S` | ワークスペース作成 | `space.new` |
 | `LEADER $` | ワークスペース名の変更 | `space.rename` |
 | `LEADER n` / `o` / `x` | herdr のワークツリー作成 / 開く / 削除 | `gwt-worktree` のダイアログ。bare ルートから `x` を押すと、消す worktree を一覧から選ぶ |
-| `LEADER f` | (無し) | `wez-status.jump` (今のタブのペーン・今のスペースのタブ・スペース・エージェントに `a`/`s`/`d`… のラベルを出し、打ったラベルの先へ移る。Backspace で 1 文字戻し、Esc で抜ける) |
+| `LEADER f` | (無し) | `wez-status.jump` (今のタブのペーン・今のスペースのタブ・スペース・エージェントに `a`/`s`/`d`… のラベルを出し、打ったラベルの先へ移る。リモートのマシンがあるときは、Spaces のマシンの見出し (開閉) と新しいスペースのボタンにも出す。Backspace で 1 文字戻し、Esc で抜ける) |
 | `LEADER e` | herdr のサイドバー | `wez-status.sidebar` (消さずに細いレールと元の幅で切り替える。herdr の compact 表示) |
 | `LEADER d` | herdr のデタッチ | `window.close` (端末は herdr-core で動き続ける) |
 | `LEADER T` | herdr の外のシェル | `space.new` をこのマシン (Windows 側) に作る |

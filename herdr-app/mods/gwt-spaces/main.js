@@ -10,11 +10,12 @@
 //   - 名前を付けていない worktree のスペースに「リポジトリ/ブランチ」、bare ルートのスペースに「リポジトリ」の名前を付ける
 //   - ツリーの中では、親と重なる「リポジトリ/」を省いて表示する。bare ルートの行にはリポジトリ名を添えない
 //   - 親の行の右端のボタンで、リポジトリごとに worktree を畳める (選択中のスペースは畳んでも出す)
-//   - LEADER f のラベルジャンプのラベルを、行の左端に描く
+//   - LEADER f のラベルジャンプのラベルを、行・マシンの見出し・新しいスペースのボタンに描く
+//   - `gwt-spaces.fold:<マシン名>` (この端末は空) でマシンを開閉する (LEADER f から使う)
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, ScrollHandle } from "gpui-base";
-import { spaces, machines, panes, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window, layout } from "herdr";
+import { spaces, machines, panes, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window, layout, nextCommand } from "herdr";
 
 // LEADER f のラベル。wez-status が shared("jump") に { labels: { "<種類>:<id>": "a" }, typed } を置く。
 // 打ちかけのラベルに合わないものは出さない。行の作りを変えないよう、左端に重ねて描く
@@ -123,6 +124,15 @@ export default class Spaces extends View {
     } catch { this.reconnecting = {}; }
     try { this.folded = new Set(JSON.parse(localStorage.getItem("machines.folded") ?? "[]")); } catch { this.folded = new Set(); }
     try { this.reposFolded = new Set(JSON.parse(localStorage.getItem("repos.folded") ?? "[]")); } catch { this.reposFolded = new Set(); }
+    cx.spawn(async (cx) => {
+      for (;;) {
+        const command = String(await nextCommand());
+        const at = command.indexOf(":");
+        if (at < 0 || command.slice(0, at) !== "fold") continue;
+        this.toggleMachine(command.slice(at + 1) || null);
+        cx.notify();
+      }
+    });
     this.refreshMachines(cx);
     cx.timer.every(15000, cx => this.refreshMachines(cx));
     // Refresh only when the refs could have changed (see `due`).
@@ -428,13 +438,14 @@ export default class Spaces extends View {
       const folded = this.folded.has(m);
       const icon = svg(`mods/workspace-chrome/${m ? "server" : "monitor"}.svg`).size(13).flex_none();
       const badge = div().absolute().right(-3).bottom(-2).size(6).rounded(3).border_1().border_color(t.chrome).bg(connected ? t.ansi2 : t.dim);
-      const head = h_flex().id(`machine-${m ?? "local"}`).h(26).flex_none().px(collapsed ? 0 : 8).gap(7).items_center().text_size(11).text_color(t.dim)
+      // 新しいスペースのラベルは、空のマシンの「New space there」の行が出ていればそこ、無ければ見出しの + に描く
+      const emptyShown = !folded && !mine.length && !loading(m) && !(!collapsed && rebuilt);
+      const head = h_flex().id(`machine-${m ?? "local"}`).relative().h(26).flex_none().px(collapsed ? 0 : 8).gap(7).items_center().text_size(11).text_color(t.dim)
         .when(collapsed, el => el.mt(4).w(RAIL_CELL).justify_center().rounded(6).tooltip(login ? `${m} needs a login: run ${login}. Click for Copy.` : m ? `${m} · ${connected ? "connected" : (machine?.state ?? "asleep").replace(/_/g, " ")}` : "This computer"))
         .cursor_pointer().hover(s => s.bg(t.hover))
         .on_click((_e, cx) => {
           if (collapsed && login) { run("app.settings", { section: "machines" }); return; }
-          folded ? this.folded.delete(m) : this.folded.add(m);
-          localStorage.setItem("machines.folded", JSON.stringify([...this.folded]));
+          this.toggleMachine(m);
           cx.notify();
         })
         .when(machine?.keeps_running_after_logout === false, el => el.child(div().id(`machine-logout-${m}`)
@@ -451,17 +462,20 @@ export default class Spaces extends View {
               .tooltip(repair?.error || "This machine was rebuilt or replaced. Click to connect to the new one.")
               .on_click((_e, cx) => { cx.stop_propagation(); this.reconnect(machine, cx); })
               .child(repair?.busy ? "Connecting…" : "Connect"))))
-          .when(connected, el => el.child(div().id(`machine-add-${m ?? "local"}`).flex_none().px(4).rounded(4).hover(s => s.bg(t.hover).text_color(t.foreground))
-            .on_click((_e, cx) => { cx.stop_propagation(); run("space.new", { machine: m ?? "" }); }).child("+")))
+          .when(connected, el => el.child(div().id(`machine-add-${m ?? "local"}`).relative().flex_none().px(4).rounded(4).hover(s => s.bg(t.hover).text_color(t.foreground))
+            .on_click((_e, cx) => { cx.stop_propagation(); run("space.new", { machine: m ?? "" }); }).child("+")
+            .children(emptyShown ? [] : jumpBadge(`new:${m ?? ""}`))))
           .child(div().size(6).rounded(3).flex_none().bg(connected ? t.ansi2 : t.dim))
-          .child(svg(`mods/workspace-chrome/chevron-${folded ? "right" : "down"}.svg`).size(11).flex_none()));
-      const empty = h_flex().id(`machine-new-${m ?? "local"}`).h(28).flex_none().px(collapsed ? 0 : 8).gap(7).items_center().rounded(7)
+          .child(svg(`mods/workspace-chrome/chevron-${folded ? "right" : "down"}.svg`).size(11).flex_none()))
+        .children(jumpBadge(`machine:${m ?? ""}`));
+      const empty = h_flex().id(`machine-new-${m ?? "local"}`).relative().h(28).flex_none().px(collapsed ? 0 : 8).gap(7).items_center().rounded(7)
         .text_size(12).text_color(t.dim).hover(s => s.bg(t.hover).text_color(t.foreground))
         .on_click(() => run("space.new", { machine: m ?? "" }))
         .when(collapsed, el => el.w(RAIL_CELL).rounded(6).justify_center().tooltip(`New space on ${m ?? "this computer"}`)
           .child(h_flex().size(18).rounded(5).border_1().border_color(t.dim).items_center().justify_center()
             .child(svg("mods/workspace-chrome/plus.svg").size(10))))
-        .when(!collapsed, el => el.child(svg("mods/workspace-chrome/plus.svg").size(12)).child("New space there"));
+        .when(!collapsed, el => el.child(svg("mods/workspace-chrome/plus.svg").size(12)).child("New space there"))
+        .children(jumpBadge(`new:${m ?? ""}`));
       if (!collapsed && rebuilt) { before += 1; return [head]; }
       const cell = collapsed ? railCell : (el) => el;
       const guidance = !collapsed && login ? [v_flex().px(8).pb(6).gap(3).flex_none()
@@ -508,6 +522,12 @@ export default class Spaces extends View {
       .when(Boolean(where), (el) => el.child(div().min_w(0).truncate().child(where)))
       .when(g.ahead > 0, (el) => el.child(div().flex_none().text_color(t.ansi2).child(`\u2191${g.ahead}`)))
       .when(g.behind > 0, (el) => el.child(div().flex_none().text_color(t.ansi1).child(`\u2193${g.behind}`)));
+  }
+
+  toggleMachine(m) {
+    if (this.folded.has(m)) this.folded.delete(m);
+    else this.folded.add(m);
+    localStorage.setItem("machines.folded", JSON.stringify([...this.folded]));
   }
 
   // リポジトリの worktree を畳むボタン。押しても行のクリック (スペースの選択・並べ替え) にはしない
