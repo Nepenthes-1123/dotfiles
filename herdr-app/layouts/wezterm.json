@@ -19,7 +19,7 @@
     "width": 1,
     "color": "border"
   },
-  "theme": "sakura",
+  "theme": { "light": "sakura", "dark": "sakura" },
   "colors": {
     "background": "#18131e00",
     "canvas": "#22162200"
