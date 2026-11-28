@@ -15,7 +15,7 @@
 
 import { View, div } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { run, openOverlay, closeOverlay, spaces, panes, focused, terminals, hc, nextCommand, layout, shared, setShared, window, appHome, readTextFile, watchFolder, notify, commands } from "herdr";
+import { run, openOverlay, closeOverlay, spaces, panes, focused, terminals, hc, nextCommand, layout, shared, setShared, window, appHome, readTextFile, watchFolder, notify, commands, settings } from "herdr";
 
 // colors.lua の配色
 const FADE = ["#8a3375", "#9f377e", "#b33c86", "#c54390", "#d64b9f", "#e55ea8", "#f071b5"];
@@ -239,6 +239,8 @@ export default class WezStatus extends View {
       .on_key_down((e, cx) => this.key(e, cx))
       .size_full()
       .justify_end()
+      // UI フォントは数字の幅がそろわず、時計が秒ごとに伸び縮みする。モード名の padEnd も等幅が前提
+      .font_family(settings().font_family ?? "JetBrains Mono")
       .text_size(12)
       .child(cell(FADE[0], MODE[this.mode], this.mode.padEnd(6, " ")))
       .child(cell(FADE[1], TEXT, clock()));
