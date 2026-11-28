@@ -112,7 +112,8 @@ export default class MdView extends View {
     this.back = [];
     this.forward = [];
     this.load(cx);
-    cx.timer.every(POLL, (cx) => { if (window().active) this.load(cx); });
+    // active (前面にあるか) ではなく visible で見る。Windows 側のエディタで書きながら横で読むと、herdr-app は前面に無い
+    cx.timer.every(POLL, (cx) => { if (window()?.visible) this.load(cx); });
   }
 
   load(cx) {
