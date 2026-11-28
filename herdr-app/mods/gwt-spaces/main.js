@@ -7,7 +7,7 @@
 // (<project>/.git が実体の bare リポジトリで、worktree は <project>/<ブランチ名>) に合わせたもの。
 // 同梱版からの変更 (本家の更新を取り込むときに見比べる箇所):
 //   - bare ルートのスペースを親として扱い、その worktree のスペースを下にツリーで並べる
-//   - 名前を付けていない worktree のスペースに「リポジトリ/ブランチ」の名前を付ける
+//   - 名前を付けていない worktree のスペースに「リポジトリ/ブランチ」、bare ルートのスペースに「リポジトリ」の名前を付ける
 //   - ツリーの中では、親と重なる「リポジトリ/」を省いて表示する。bare ルートの行にはリポジトリ名を添えない
 //   - 親の行の右端のボタンで、リポジトリごとに worktree を畳める (選択中のスペースは畳んでも出す)
 
@@ -341,9 +341,14 @@ export default class Spaces extends View {
     // フォルダ名 (.main など) のままでは、Agents の一覧や通知でどのリポジトリか分からない。
     // 自分で付けた名前は変えない
     for (const r of list) {
-      if (!r.g?.linked || r.w.named || r.g.branch === "(detached)" || this.renamed.has(r.w.id)) continue;
+      if (!r.g || this.renamed.has(r.w.id)) continue;
+      // bare ルートにはブランチが無い。「リポジトリ/…」の名前は worktree にいたときに付けたものが残っただけなので付け直す
+      const name = r.g.bare
+        ? (!r.w.named || r.w.name.startsWith(`${r.g.name}/`)) && r.w.name !== r.g.name && r.g.name
+        : r.g.linked && !r.w.named && r.g.branch !== "(detached)" && `${r.g.name}/${r.g.branch}`;
+      if (!name) continue;
       this.renamed.add(r.w.id);
-      run("space.rename", { id: r.w.id, name: `${r.g.name}/${r.g.branch}` });
+      run("space.rename", { id: r.w.id, name });
     }
     const out = [];
     const placed = new Set(); // repos whose worktrees are listed (under the first of its spaces)
