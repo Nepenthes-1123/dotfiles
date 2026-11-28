@@ -47,7 +47,7 @@ hc machine ls
 | `mods/wez-status/` | 右ステータス (モード表示と時刻)、LEADER モード (`leader.json`)、リサイズモード、サイドバーの折りたたみ、ワークツリーのダイアログを開く | `status.lua`、`leader`、`key_tables.resize_pane` |
 | `mods/os-toast/` | エージェントの通知 (needs you / finished) を OS の通知にも出す | (新規) |
 | `mods/gwt-worktree/` | worktree の作成・開く・削除のダイアログ。同梱の `worktree` mod の複製で、gwt-init の構成 (`<project>/.git` が実体の bare) では `<project>/<ブランチ名>` に作り、bare ルートのスペースからも操作できる。削除のときに `b` でマージ済みのブランチも消せる | herdr の `[worktrees]`、`gwt-init` |
-| `mods/gwt-spaces/` | サイドバーのスペース一覧。同梱の `spaces` mod の複製で、bare ルートのスペースを親にして worktree をツリーで並べ、worktree のスペースに `リポジトリ/ブランチ` の名前を付ける (ツリーの中ではブランチだけ表示) | herdr のサイドバー |
+| `mods/gwt-spaces/` | サイドバーのスペース一覧。同梱の `spaces` mod の複製で、bare ルートのスペースを親にして worktree をツリーで並べ、worktree のスペースに `リポジトリ/ブランチ` の名前を付ける (ツリーの中ではブランチだけ表示)。親の行の右端のボタンでリポジトリごとに畳める | herdr のサイドバー |
 | `mods/sd-anim/` | 透過アニメーション。レイアウトのサイドバー下部のブロックに置く (`ctrl-shift-alt-b` の `layout.toggle:sd-anim` で表示を切り替え、レールに畳んでいる間は描かない) | `background.lua` の 3 層目 |
 
 ## キーの対応

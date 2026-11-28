@@ -9,6 +9,7 @@
 //   - bare ルートのスペースを親として扱い、その worktree のスペースを下にツリーで並べる
 //   - 名前を付けていない worktree のスペースに「リポジトリ/ブランチ」の名前を付ける
 //   - ツリーの中では、親と重なる「リポジトリ/」を省いて表示する
+//   - 親の行の右端のボタンで、リポジトリごとに worktree を畳める (選択中のスペースは畳んでも出す)
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, ScrollHandle } from "gpui-base";
@@ -110,6 +111,7 @@ export default class Spaces extends View {
       for (const state of Object.values(this.reconnecting)) state.busy = false;
     } catch { this.reconnecting = {}; }
     try { this.folded = new Set(JSON.parse(localStorage.getItem("machines.folded") ?? "[]")); } catch { this.folded = new Set(); }
+    try { this.reposFolded = new Set(JSON.parse(localStorage.getItem("repos.folded") ?? "[]")); } catch { this.reposFolded = new Set(); }
     this.refreshMachines(cx);
     cx.timer.every(15000, cx => this.refreshMachines(cx));
     // Refresh only when the refs could have changed (see `due`).
@@ -347,10 +349,13 @@ export default class Spaces extends View {
     const placed = new Set(); // repos whose worktrees are listed (under the first of its spaces)
     for (const r of list) {
       if (nested(r)) continue;
-      out.push({ ...r, tree: null });
-      if (!r.g || r.g.linked || placed.has(r.g.repo)) continue;
+      if (!r.g || r.g.linked || placed.has(r.g.repo)) {
+        out.push({ ...r, tree: null, kids: 0 });
+        continue;
+      }
       placed.add(r.g.repo);
       const kids = list.filter((k) => nested(k) && k.g.repo === r.g.repo);
+      out.push({ ...r, tree: null, kids: kids.length });
       kids.forEach((k, n) => out.push({ ...k, tree: n === kids.length - 1 ? "└─" : "├─" }));
     }
     // Simulate the batch so later indexes include earlier moves. An attempted
@@ -377,7 +382,8 @@ export default class Spaces extends View {
 
   // The rows, under a header per machine once one isn't this computer.
   grouped(t, collapsed) {
-    const rows = this.ordered();
+    // 畳むのは一覧の見た目だけ (並び順は ordered() が全部で決める)。細いレールでは開くボタンが無いので畳まない
+    const rows = this.ordered().filter((r) => collapsed || !r.tree || r.w.active || !this.reposFolded.has(r.g.repo));
     const draw = (r) => (collapsed ? this.compact(r, t) : this.row(r, t));
     // Where the active space's row lands among the children this returns: the list scrolls by its direct
     // children, and machine headers, login notes and loading rows count too.
@@ -487,7 +493,34 @@ export default class Spaces extends View {
       .when(g.behind > 0, (el) => el.child(div().flex_none().text_color(t.ansi1).child(`\u2193${g.behind}`)));
   }
 
-  row({ w, i, g, tree }, t) {
+  // リポジトリの worktree を畳むボタン。押しても行のクリック (スペースの選択・並べ替え) にはしない
+  foldButton(w, repo, kids, t) {
+    const folded = this.reposFolded.has(repo);
+    return h_flex()
+      .id(`fold-${w.id}`)
+      .flex_none()
+      .gap(3)
+      .px(3)
+      .items_center()
+      .rounded(4)
+      .text_size(11)
+      .text_color(t.dim)
+      .cursor_pointer()
+      .hover((s) => s.bg(t.hover).text_color(t.foreground))
+      .tooltip(folded ? `Show ${kids} worktrees` : "Hide worktrees")
+      .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
+      .on_click((_e, cx) => {
+        cx.stop_propagation();
+        if (folded) this.reposFolded.delete(repo);
+        else this.reposFolded.add(repo);
+        localStorage.setItem("repos.folded", JSON.stringify([...this.reposFolded]));
+        cx.notify();
+      })
+      .when(folded, (el) => el.child(String(kids)))
+      .child(svg(`mods/workspace-chrome/chevron-${folded ? "right" : "down"}.svg`).size(11).flex_none());
+  }
+
+  row({ w, i, g, tree, kids }, t) {
     const on = w.active;
     const name = tree && g && w.name.startsWith(`${g.name}/`) ? w.name.slice(g.name.length + 1) : w.name;
     const fromIndex = this.pressed === null ? -1 : spaces().findIndex(s => s.id === this.pressed);
@@ -541,7 +574,8 @@ export default class Spaces extends View {
           .when(Boolean(tree), el => el.pl(22).child(svg("mods/workspace-chrome/branch.svg").size(13).flex_none().text_color(t.dim)))
           .when(!tree, el => el.child(h_flex().size(18).flex_none().rounded(5).bg(fill).items_center().justify_center().text_size(10.5).font_bold().text_color("#ffffff").child(spaceAvatar(w.name))))
           .child(div().flex_initial().min_w(SIDE_MIN).truncate().text_color(t.foreground).child(name))
-          .child(g ? this.gitTail(g, tree, name, t) : div().flex_1()),
+          .child(g ? this.gitTail(g, tree, name, t) : div().flex_1())
+          .when(kids > 0, (el) => el.child(this.foldButton(w, g.repo, kids, t))),
       );
   }
 
