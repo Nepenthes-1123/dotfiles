@@ -62,7 +62,7 @@ herdr-app 自体がマルチプレクサなので、`herdr.lua` の「herdr の�
 | キー | WezTerm (herdr 外 / herdr 内) | herdr-app |
 | --- | --- | --- |
 | `ctrl-tab` / `ctrl-shift-tab` | タブ移動 | `tab.next` / `tab.prev` |
-| `ctrl-1`〜`9` | タブ選択 | `tab.select` (9 は 9 番目。WezTerm の「最後のタブ」ではない) |
+| `ctrl-1`〜`8` / `ctrl-9` | タブ選択 / 最後のタブ | `tab.select` / `wez-status.last-tab` |
 | `LEADER 1`〜`9` | herdr のワークスペース (WezTerm のタブは `ctrl-shift-1`〜`9`) | `space.select`。どちらも同じ動きになるので `LEADER` の方だけにした。`ctrl-shift-数字` は、Windows の GPUI が Shift を外した記号 (JIS 配列なら `ctrl-!`) として受け取るため、配列ごとに書き分けが要る |
 | `ctrl-shift-t` | 新しいタブ | `tab.new` |
 | `ctrl-shift-w` | タブを閉じる | `tab.close` (確認あり) |
@@ -126,7 +126,6 @@ keys.json の連続キー (`"ctrl-space s"`) を使わないのは、GPUI が待
 | 背景の家紋画像 | レイアウトの背景画像は大きさと不透明度を指定できない | 無し |
 | 左下のアニメーションを文字の後ろに描く | 同上。また GPUI は APNG を動かさない (GIF と WebP だけ) | サイドバーの下部に `sd-anim` mod のブロックとして置く (不透明度 0.4)。素材は dotfiles-assets の `sd_animation.webp` (APNG と同じ元動画から 150×200 で作ったもの)。mod の `image()` はアプリのフォルダの中しか読めないので、`dot.sh assets` が `~/.config/herdr-app/assets/` にリンクを張る。素材が無い環境ではブロックを隠す |
 | 游明朝・Hiragino へのフォールバック指定 | フォントは 1 つしか指定できない | 日本語は OS のフォールバックに任せる |
-| `ctrl-9` で最後のタブ | `tab.select` は位置だけ | 9 番目のタブ |
 | 右クリックメニューと「+」メニューの worktree の項目を gwt-worktree にする | 同梱の `menu`・`new-menu` mod が同梱の `worktree` mod を名前で開くため、複製しない限り差し替えられない | `LEADER n` / `o` / `x` を使う (メニューから作ると `~/.herdr/worktrees` に作られる) |
 | 状態に応じたペーン枠の色 | 枠の色は通常とフォーカスの 2 つだけ | 各ペーンのヘッダーに状態が出る (herdr-app 標準) |
 
@@ -136,6 +135,7 @@ keys.json の連続キー (`"ctrl-space s"`) を使わないのは、GPUI が待
 
 - [ ] `ctrl-space` で右下が `LEADER` になり、続けて `s` `r` `e` などが効く。2 秒で抜け、nvim などに余計な Ctrl+Space が届かない
 - [ ] `LEADER f` でペーン・タブ・Spaces・Agents にラベルが出て、打つとそこへ移る。Esc やクリックで抜けるとラベルが消える
+- [ ] `ctrl-9` で最後のタブに移る
 - [ ] `LEADER r` のリサイズモードで h/j/k/l が効き、Esc でキー入力がペーンに戻る
 - [x] `LEADER ctrl-g` の lazygit が WSL のワークスペースで開き、Esc が lazygit に届き、`q` で閉じるとオーバーレイも閉じる
 - [ ] `ctrl-alt-shift-h/j/k/l` が効く (Windows では Ctrl+Alt が AltGr として扱われることがある)

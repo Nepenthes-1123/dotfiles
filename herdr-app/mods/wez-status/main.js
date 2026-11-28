@@ -6,6 +6,7 @@
 //   wez-status.worktree-open    既存ワークツリーを開く
 //   wez-status.worktree-remove  ワークツリーを削除
 //   wez-status.sidebar          サイドバーを細いレールと元の幅で切り替える (herdr の compact 表示相当)
+//   wez-status.last-tab         今のスペースの最後のタブを選ぶ (WezTerm の ctrl-9)
 //   wez-status.jump             ラベルジャンプ。今のタブのペイン・今のスペースのタブ・スペース・エージェントに
 //                               ラベルを出し、打ったラベルの先へ移る。マシンの開閉と新しいスペースもラベルで選べる。ラベルは wez-pane・wez-tabs・gwt-spaces・
 //                               wez-agents が shared("jump") を見て描く
@@ -128,6 +129,9 @@ export default class WezStatus extends View {
       });
     } else if (name === "resize") {
       this.enter("RESIZE");
+    } else if (name === "last-tab") {
+      const tabs = spaces().find((s) => s.active)?.tabs ?? [];
+      if (tabs.length) run("tab.select", { id: tabs[tabs.length - 1].id });
     } else if (name === "jump") {
       this.jump();
     } else if (name === "sidebar") {

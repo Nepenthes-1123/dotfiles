@@ -56,7 +56,7 @@
     "ctrl-6": "tab.select:6",
     "ctrl-7": "tab.select:7",
     "ctrl-8": "tab.select:8",
-    "ctrl-9": "tab.select:9",
+    "ctrl-9": "wez-status.last-tab",
 
     "ctrl-,": "pane.split:down",
     "ctrl-.": "pane.split:right",
