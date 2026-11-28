@@ -56,7 +56,10 @@ config.font = wezterm.font_with_fallback({
 -- フォントサイズの設定
 config.font_size = 13
 config.line_height = 0.9
-config.front_end = "WebGpu"
+-- Windows の WebGpu (GTX 1650 で確認) はウィンドウの透過ができず、黙って不透明に描くため Mac に限る
+if wezterm.target_triple:find("darwin") then
+	config.front_end = "WebGpu"
+end
 config.freetype_load_flags = "NO_HINTING"
 config.max_fps = 120
 
