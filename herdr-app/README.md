@@ -82,6 +82,9 @@ herdr-app 自体がマルチプレクサなので、`herdr.lua` の「herdr の�
 | `LEADER e` | herdr のサイドバー | `wez-status.sidebar` (消さずに細いレールと元の幅で切り替える。herdr の compact 表示) |
 | `LEADER d` | herdr のデタッチ | `window.close` (端末は herdr-core で動き続ける) |
 | `LEADER T` | herdr の外のシェル | `space.new` をこのマシン (Windows 側) に作る |
+| herdr の `prefix+ctrl+k` / `ctrl+j` | 前 / 次のワークスペース | `LEADER ctrl-k` / `ctrl-j` (`space.prev` / `space.next`) |
+| herdr の `prefix+ctrl+g` / `ctrl+t` (popup) | lazygit / gtodo を重ねて開く | `LEADER ctrl-g` / `ctrl-t` (`wez-status.popup`)。選択中のペーンのマシンとフォルダで起動し、終わると閉じる |
+| herdr の `prefix+ctrl+h` (pane) | hunk を一時的なペインで開く | `LEADER ctrl-h` (`pane.split` に `argv`)。プログラムが終わるとペインも閉じる |
 | `ctrl-backspace` | 前の単語を削除 | `send:` で Ctrl+W を送る |
 | `¥` / `alt-¥` | `\` / `¥` を送る | `send:` (下の「確かめること」を参照) |
 
@@ -124,6 +127,7 @@ keys.json の連続キー (`"ctrl-space s"`) を使わないのは、GPUI が待
 
 - [ ] `ctrl-space` で右下が `LEADER` になり、続けて `s` `r` `e` などが効く。2 秒で抜け、nvim などに余計な Ctrl+Space が届かない
 - [ ] `LEADER r` のリサイズモードで h/j/k/l が効き、Esc でキー入力がペーンに戻る
+- [ ] `LEADER ctrl-g` の lazygit が WSL のワークスペースで開き、Esc が lazygit に届き、`q` で閉じるとオーバーレイも閉じる
 - [ ] `ctrl-alt-shift-h/j/k/l` が効く (Windows では Ctrl+Alt が AltGr として扱われることがある)
 - [ ] `¥` キーで `\` が入る (JIS 配列で herdr-app が `¥` をどう受け取るか未確認。不要なら `keys.json` から消す)
 - [ ] フォントの大きさ: WezTerm の 13 はポイント、herdr-app はピクセルなので 17 にした

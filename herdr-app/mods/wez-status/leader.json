@@ -21,6 +21,11 @@
     "r": "wez-status.resize",
     "d": "window.close",
     "e": "wez-status.sidebar",
-    "shift-t": { "command": "space.new", "args": { "machine": "" } }
+    "shift-t": { "command": "space.new", "args": { "machine": "" } },
+    "ctrl-k": "space.prev",
+    "ctrl-j": "space.next",
+    "ctrl-g": { "command": "wez-status.popup", "args": { "argv": ["zsh", "-lc", "lazygit"] } },
+    "ctrl-t": { "command": "wez-status.popup", "args": { "argv": ["zsh", "-lc", "gtodo"] } },
+    "ctrl-h": { "command": "pane.split", "args": { "direction": "right", "argv": ["zsh", "-lc", "hunk diff --watch"] } }
   }
 }

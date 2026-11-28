@@ -6,6 +6,8 @@
 //   wez-status.worktree-open    既存ワークツリーを開く
 //   wez-status.worktree-remove  ワークツリーを削除
 //   wez-status.sidebar          サイドバーを細いレールと元の幅で切り替える (herdr の compact 表示相当)
+//   wez-status.popup {argv}     argv を選択中のペーンのフォルダで起動し、画面の上に重ねて開く (herdr の type = "popup")。
+//                               終わると閉じる。leader.json から引数付きで呼ぶ
 // リサイズモード中は h/j/k/l・矢印でペーンの境界を動かし、Esc・Enter・Ctrl+C で抜ける。
 //
 // LEADER を keys.json の連続キー ("ctrl-space s") で書かないのは、GPUI が待っている途中の状態を
@@ -13,7 +15,7 @@
 
 import { View, div } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { run, openOverlay, spaces, panes, nextCommand, layout, shared, setShared, window, appHome, readTextFile, watchFolder, notify, commands } from "herdr";
+import { run, openOverlay, closeOverlay, spaces, panes, focused, terminals, hc, nextCommand, layout, shared, setShared, window, appHome, readTextFile, watchFolder, notify, commands } from "herdr";
 
 // colors.lua の配色
 const FADE = ["#8a3375", "#9f377e", "#b33c86", "#c54390", "#d64b9f", "#e55ea8", "#f071b5"];
@@ -26,6 +28,7 @@ const SELF = "wez-status.";
 const DIR = `${appHome()}/mods/wez-status`;
 const LEADER_FILE = `${DIR}/leader.json`;
 const DEFAULT_TIMEOUT = 2000;
+const POPUP_START_MS = 10000;
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -69,7 +72,11 @@ export default class WezStatus extends View {
     this.mode = "NORMAL";
     this.handle = cx.focus_handle();
     this.leader = { timeout_ms: DEFAULT_TIMEOUT, keys: {} };
-    cx.timer.every(1000, (cx) => cx.notify());
+    this.popups = new Map();
+    cx.timer.every(1000, (cx) => {
+      this.closeEndedPopups();
+      cx.notify();
+    });
     cx.spawn(async (cx) => {
       for (;;) {
         const command = await nextCommand();
@@ -100,7 +107,7 @@ export default class WezStatus extends View {
     }
   }
 
-  command(name, cx) {
+  command(name, cx, args = {}) {
     if (name === "leader") {
       this.enter("LEADER");
       this.leaderTimer?.cancel();
@@ -112,6 +119,8 @@ export default class WezStatus extends View {
       this.enter("RESIZE");
     } else if (name === "sidebar") {
       toggleSidebar();
+    } else if (name === "popup") {
+      this.popup(args).catch((error) => notify({ title: "wez-status: popup を開けません", body: String(error?.message ?? error), level: "error" }));
     } else if (name.startsWith("worktree-")) {
       this.worktree(name.slice("worktree-".length));
     }
@@ -133,6 +142,49 @@ export default class WezStatus extends View {
     openOverlay({ mod: "worktree", kind: "dialog", ...size, props: { space: space.id, folder: pane?.cwd ?? undefined, action } });
   }
 
+  // 端末を、タブのペーンにならないよう herdr の印 (herdr.space / herdr.tab) を付けずにコアで起動し、
+  // そのアドレスをオーバーレイに置く。レイアウトを持つオーバーレイには Esc で閉じる割り当てが付かないため、
+  // lazygit などに Esc が届く
+  async popup(args) {
+    const argv = Array.isArray(args.argv) ? args.argv.map(String) : [];
+    if (argv.length === 0) throw new Error("argv がありません");
+    const machine = spaces().find((s) => s.active)?.machine ?? null;
+    const cwd = focused()?.cwd;
+    const result = await hc([
+      "run", "--bg", "--json", "--rm",
+      ...(machine ? ["--on", machine] : []),
+      ...(cwd ? ["--cwd", cwd] : []),
+      "--", ...argv,
+    ]);
+    if (result.code !== 0) throw new Error((result.stderr || result.stdout).trim());
+    const address = JSON.parse(result.stdout).address;
+    const terminal = machine && !address.includes("/") ? `${machine}/${address}` : address;
+    const overlay = openOverlay({
+      kind: "dialog",
+      width: args.width ?? 0.95,
+      height: args.height ?? 0.95,
+      layout: { type: "column", children: [{ type: "block", content: { terminal } }] },
+    });
+    this.popups.set(terminal, { overlay, seen: false, started: Date.now() });
+    run("pane.focus", { terminal });
+  }
+
+  // 端末の一覧はコアから遅れて届くので、一度見えてから消えたら終わったとみなす。
+  // 見えないまま時間が過ぎたら、Esc でも閉じられない空のオーバーレイが残らないよう閉じて知らせる
+  closeEndedPopups() {
+    for (const [terminal, popup] of this.popups) {
+      const live = terminals().some((t) => t.address === terminal && t.state !== "finished");
+      if (live) {
+        popup.seen = true;
+        continue;
+      }
+      if (!popup.seen && Date.now() - popup.started < POPUP_START_MS) continue;
+      closeOverlay(popup.overlay);
+      this.popups.delete(terminal);
+      if (!popup.seen) notify({ title: "wez-status: popup の端末が見つかりません", body: terminal, level: "error" });
+    }
+  }
+
   // キーボードを、選択中のペーンに戻す
   leave() {
     this.mode = "NORMAL";
@@ -148,7 +200,7 @@ export default class WezStatus extends View {
     if (action == null) return;
     const { name, args } = parseAction(action);
     if (name.startsWith(SELF)) {
-      this.command(name.slice(SELF.length), cx);
+      this.command(name.slice(SELF.length), cx, args);
     } else {
       run(name, args);
     }
