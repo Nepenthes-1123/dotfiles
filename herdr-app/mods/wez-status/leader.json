@@ -2,6 +2,7 @@
   "timeout_ms": 2000,
   "keys": {
     "s": "mod.open:agent-goto",
+    "m": "mod.open:md-view",
     "t": "mod.open:picker",
     "shift-s": "space.new",
     "$": "space.rename",

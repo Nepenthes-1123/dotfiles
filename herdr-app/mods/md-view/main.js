@@ -1,0 +1,315 @@
+// Markdown を右のペーンに整形して出す。LEADER m で、今のペーンのフォルダと、そのマシンの
+// slip-box (~/Documents/slip-box) の .md を一覧にして選ぶ。props に file があればペーン、
+// 無ければ (mod.open で開いた) 一覧として描く。
+// ペーンは保存されるたびに読み直し、相対リンクの .md と [[ノート名]] は同じペーンで辿り、
+// http はブラウザで開く。
+
+import { View, div } from "gpui-kit";
+import { v_flex, h_flex, InputState, Input, TextView } from "gpui-base";
+import { exec, readTextFile, focused, spaces, run, notify, props, closeOverlay, theme, window, home } from "herdr";
+
+const VAULT = "Documents/slip-box";
+const VISIBLE = 14;
+const ROW = 32;
+// 保存を拾う間隔。watchFolder は手元のマシンしか見られず、WSL のファイルを読むので読み比べる
+const POLL = 1000;
+
+const basename = (p) => p.replace(/[\\/]+$/, "").split(/[\\/]/).pop();
+const dirname = (p) => p.replace(/[\\/][^\\/]*$/, "");
+const stem = (p) => basename(p).replace(/\.md$/i, "").toLowerCase();
+
+// Windows の C:\ も / で揃える (readTextFile はどちらも読める)
+function join(dir, rel) {
+  const abs = rel.startsWith("/") || /^[A-Za-z]:[\\/]/.test(rel);
+  const out = [];
+  for (const part of (abs ? rel : `${dir}/${rel}`).split(/[\\/]/)) {
+    if (part === "..") out.pop();
+    else if (part !== "." && (part || !out.length)) out.push(part);
+  }
+  return out.join("/");
+}
+
+// exec は手元のマシンでは cwd を省くとホームで動くとは限らないため、手元だけ明示する
+const atHome = (on) => (on ? { on } : { on, cwd: home() });
+
+async function lines(command, args, options, separator) {
+  const r = await exec(command, args, options);
+  if (r.code !== 0) throw new Error(r.stderr.trim() || `${command} exited ${r.code}`);
+  return r.stdout.split(separator).filter(Boolean);
+}
+
+// git の中は ls-files (無視したものを除く)、外 (と作業ツリーの無い bare ルート) は find で浅く探す
+async function hereFiles(cwd, on) {
+  try {
+    return await lines("git", ["ls-files", "-z", "-co", "--exclude-standard", "--", "*.md"], { cwd, on }, "\0");
+  } catch {
+    const found = await lines("find", [".", "-maxdepth", "3", "-name", "*.md", "-not", "-path", "*/node_modules/*", "-not", "-path", "*/.git/*"], { cwd, on }, "\n");
+    return found.map((f) => f.replace(/^\.\//, ""));
+  }
+}
+
+// vault の無いマシンでは null
+async function vaultFiles(on) {
+  const top = await exec("git", ["-C", VAULT, "rev-parse", "--show-toplevel"], atHome(on));
+  if (top.code !== 0) return null;
+  const root = top.stdout.trim();
+  return { root, files: await lines("git", ["ls-files", "-z", "-co", "--exclude-standard", "--", "*.md"], { cwd: root, on }, "\0") };
+}
+
+// Obsidian の書き方のうち TextView が知らないものを、普通の Markdown に直す。コードの中は変えない
+function prepare(text) {
+  let head = "";
+  const front = /^---\r?\n([\s\S]*?)\r?\n---\r?\n/.exec(text);
+  if (front) {
+    head = "```yaml\n" + front[1] + "\n```\n\n";
+    text = text.slice(front[0].length);
+  }
+  const wiki = /!?\[\[([^\]|#]*)(#[^\]|]*)?(?:\|([^\]]*))?\]\]/g;
+  return head + text.split(/(^```[\s\S]*?^```)/m)
+    .map((part, i) => (i % 2 ? part : part.replace(wiki, (_m, target, heading, alias) =>
+      `[${alias || target + (heading ?? "")}](wiki:${encodeURIComponent(target.trim())})`)))
+    .join("");
+}
+
+export default class MdView extends View {
+  init(_props, cx) {
+    const p = props() ?? {};
+    if (p.file) this.initPane(p, cx);
+    else this.initPick(cx);
+  }
+
+  // ---- ペーン
+
+  initPane(p, cx) {
+    this.file = p.file;
+    this.on = p.machine ?? null;
+    this.text = null;
+    this.error = null;
+    this.back = [];
+    this.forward = [];
+    this.load(cx);
+    cx.timer.every(POLL, (cx) => { if (window().active) this.load(cx); });
+  }
+
+  load(cx) {
+    if (this.loading) return;
+    this.loading = true;
+    const file = this.file;
+    cx.spawn(async (cx) => {
+      try {
+        const text = await readTextFile(file, { on: this.on });
+        if (file !== this.file) return;
+        const error = text === null ? `見つからない: ${file}` : null;
+        if (text !== this.text || error !== this.error) {
+          this.text = text;
+          this.error = error;
+          cx.notify();
+        }
+      } catch (e) {
+        if (file === this.file) {
+          this.error = String(e);
+          cx.notify();
+        }
+      } finally {
+        this.loading = false;
+      }
+    });
+  }
+
+  go(file, cx) {
+    this.back.push(this.file);
+    this.forward = [];
+    this.show(file, cx);
+  }
+
+  history(step, cx) {
+    const [from, to] = step < 0 ? [this.back, this.forward] : [this.forward, this.back];
+    const file = from.pop();
+    if (!file) return;
+    to.push(this.file);
+    this.show(file, cx);
+  }
+
+  show(file, cx) {
+    this.file = file;
+    this.text = null;
+    this.error = null;
+    this.loading = false;
+    this.load(cx);
+    cx.notify();
+  }
+
+  follow(url, cx) {
+    if (/^https?:\/\//i.test(url)) return cx.open_url(url);
+    cx.spawn(async (cx) => {
+      let path;
+      if (url.startsWith("wiki:")) path = await this.wiki(decodeURIComponent(url.slice(5)));
+      else {
+        const raw = decodeURIComponent(url.replace(/^file:\/\//, "").replace(/#.*$/, ""));
+        if (!raw) return; // 同じノートの見出しへのリンク
+        path = join(dirname(this.file), raw);
+      }
+      if (!path) return notify({ title: "ノートが見つからない", body: url, level: "warning" });
+      if (!/\.md$/i.test(path)) return notify({ title: "Markdown 以外は開かない", body: path, level: "info" });
+      this.go(path, cx);
+    });
+  }
+
+  // Obsidian と同じく vault 全体から名前で探す。vault の外のノートは、同じフォルダの <名前>.md とみなす
+  async wiki(target) {
+    this.vault ??= await vaultFiles(this.on).catch(() => null);
+    const v = this.vault;
+    if (v && this.file.startsWith(`${v.root}/`)) {
+      const want = target.replace(/\.md$/i, "").toLowerCase();
+      const hit = v.files.find((f) => f.replace(/\.md$/i, "").toLowerCase() === want)
+        ?? v.files.find((f) => stem(f) === stem(want));
+      return hit ? join(v.root, hit) : null;
+    }
+    return join(dirname(this.file), /\.md$/i.test(target) ? target : `${target}.md`);
+  }
+
+  renderPane() {
+    const t = theme();
+    const button = (id, label, enabled, step) => div()
+      .id(id)
+      .px(6)
+      .rounded(4)
+      .text_color(enabled ? t.foreground : t.dim)
+      .when(enabled, (el) => el.cursor_pointer().hover((s) => s.bg(t.hover)).on_click((_e, cx) => this.history(step, cx)))
+      .child(label);
+    return v_flex()
+      .id("md-view")
+      .size_full()
+      .bg(t.background)
+      .child(
+        h_flex().h(30).flex_none().px(8).gap(6).items_center().border_b_1().border_color(t.border).text_size(12)
+          .child(button("md-back", "\u2039", this.back.length > 0, -1))
+          .child(button("md-forward", "\u203a", this.forward.length > 0, 1))
+          .child(div().flex_none().font_semibold().text_color(t.foreground).child(basename(this.file)))
+          .child(div().min_w(0).truncate().text_color(t.dim).child(dirname(this.file))),
+      )
+      .child(
+        div().flex_1().min_h(0).px(18).py(12).text_size(13).text_color(t.foreground)
+          .when(Boolean(this.error), (el) => el.child(div().text_color(t.ansi1).child(this.error)))
+          .when(!this.error && this.text === null, (el) => el.child(div().text_color(t.dim).child("Loading…")))
+          .when(!this.error && this.text !== null, (el) => el.child(
+            TextView.markdown(`md-${this.file}`, prepare(this.text ?? ""))
+              .size_full()
+              .selectable(true)
+              .scrollable(true)
+              .on_link_click((url, cx) => this.follow(url, cx)),
+          )),
+      );
+  }
+
+  // ---- 一覧
+
+  initPick(cx) {
+    this.entries = null;
+    this.error = null;
+    this.filter = "";
+    this.at = 0;
+    const f = focused();
+    this.on = spaces().find((s) => s.id === f?.space)?.machine ?? null;
+    const cwd = f?.cwd ?? null;
+    this.input = InputState.new({ placeholder: "Markdown を探す (このフォルダと slip-box)" });
+    this.input.on("change", (_e, cx) => {
+      this.filter = this.input.value();
+      this.at = 0;
+      cx.notify();
+    });
+    this.input.on("submit", () => this.open(this.rows()[this.at]));
+    this.input.focus();
+    cx.spawn(async (cx) => {
+      const [here, vault] = await Promise.allSettled([cwd ? hereFiles(cwd, this.on) : Promise.resolve([]), vaultFiles(this.on)]);
+      const entries = [];
+      const seen = new Set();
+      const add = (path, label, kind) => {
+        if (seen.has(path)) return;
+        seen.add(path);
+        entries.push({ path, label, kind });
+      };
+      if (here.status === "fulfilled") for (const rel of here.value) add(join(cwd, rel), rel, "here");
+      if (vault.status === "fulfilled" && vault.value) for (const rel of vault.value.files) add(join(vault.value.root, rel), rel, "vault");
+      const failed = [here, vault].filter((r) => r.status === "rejected").map((r) => String(r.reason));
+      this.error = failed.length ? failed.join(" / ") : null;
+      this.entries = entries;
+      cx.notify();
+    });
+  }
+
+  rows() {
+    const words = this.filter.toLowerCase().split(/\s+/).filter(Boolean);
+    return (this.entries ?? []).filter((e) => words.every((w) => e.label.toLowerCase().includes(w)));
+  }
+
+  open(e) {
+    if (!e) return;
+    closeOverlay(props().overlay);
+    run("pane.split", { direction: "right", mod: "md-view", props: { file: e.path, machine: this.on } });
+  }
+
+  renderPick() {
+    const t = theme();
+    const rows = this.rows();
+    this.at = Math.max(0, Math.min(this.at, rows.length - 1));
+    let start = Math.min(this.start ?? 0, Math.max(0, rows.length - VISIBLE));
+    if (this.at < start) start = this.at;
+    if (this.at >= start + VISIBLE) start = this.at - VISIBLE + 1;
+    this.start = start;
+    const shown = rows.slice(start, start + VISIBLE);
+    const row = (e, i) => h_flex()
+      .id(`md-${e.path}`)
+      .mx(4)
+      .px(10)
+      .h(ROW)
+      .flex_none()
+      .gap(8)
+      .items_center()
+      .rounded(7)
+      .cursor_pointer()
+      .when(start + i === this.at, (el) => el.bg(t.hover))
+      .hover((s) => s.bg(t.hover))
+      .on_click(() => this.open(e))
+      .child(div().flex_none().text_color(t.foreground).child(basename(e.label)))
+      .child(div().flex_1().min_w(0).truncate().text_size(11).text_color(t.dim).child(dirname(e.label) === e.label ? "" : dirname(e.label)))
+      .child(div().flex_none().text_size(11).text_color(e.kind === "vault" ? t.ansi5 : t.dim).child(e.kind === "vault" ? "slip-box" : "here"));
+    return v_flex()
+      .id("md-pick")
+      .w_full()
+      .min_h(0)
+      .p(18)
+      .gap(10)
+      .bg(t.popover)
+      .text_size(13)
+      .on_key_down((e, cx) => {
+        const k = e.key;
+        const control = e.modifiers.control;
+        if (k === "escape") return closeOverlay(props().overlay);
+        if (rows.length && (k === "down" || (control && k === "n"))) this.at = (this.at + 1) % rows.length;
+        else if (rows.length && (k === "up" || (control && k === "p"))) this.at = (this.at + rows.length - 1) % rows.length;
+        else return;
+        cx.stop_propagation();
+        cx.notify();
+      })
+      .child(div().text_size(15).font_semibold().text_color(t.foreground).child("Markdown"))
+      .child(
+        h_flex().h(36).flex_none().px(10).items_center().rounded(9).border_1().border_color(t.accent).bg(t.background)
+          .child(Input.new(this.input).flex_1().h_full().text_size(12.8).text_color(t.foreground)),
+      )
+      .when(Boolean(this.error), (el) => el.child(div().text_size(11).text_color(t.ansi1).child(this.error)))
+      .child(
+        v_flex()
+          .h(Math.max(1, shown.length) * ROW)
+          .flex_none()
+          .children(shown.map(row))
+          .when(this.entries === null, (el) => el.child(div().px(14).py(8).text_color(t.dim).child("Looking…")))
+          .when(this.entries !== null && rows.length === 0, (el) => el.child(div().px(14).py(8).text_color(t.dim).child("No Markdown files."))),
+      )
+      .child(h_flex().justify_end().text_size(11).text_color(t.dim).child(`↑↓/ctrl+n/p move · ↵ open beside · esc close · ${rows.length}`));
+  }
+
+  render() {
+    return this.file ? this.renderPane() : this.renderPick();
+  }
+}

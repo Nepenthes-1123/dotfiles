@@ -138,6 +138,8 @@ wezterm/.wezterm/assets/
 !herdr-app/mods/wez-agents/mod.json
 !herdr-app/mods/agent-goto/main.js
 !herdr-app/mods/agent-goto/mod.json
+!herdr-app/mods/md-view/main.js
+!herdr-app/mods/md-view/mod.json
 !herdr-app/upstream/LICENSE
 !herdr-app/upstream/0.1.18/tabs/main.js
 !herdr-app/upstream/0.1.18/tabs/mod.json
