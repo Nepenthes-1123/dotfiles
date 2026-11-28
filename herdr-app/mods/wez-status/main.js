@@ -209,9 +209,8 @@ export default class WezStatus extends View {
     }
   }
 
-  // herdr-app にコピーモードは無く、選択のコマンドで組み立てる。カーソルは 1 文字の選択で表し、
-  // 動かすときは選択の端を伸ばしてから、その端に選び直す。キーボードはこの mod にあるため、
-  // 端末は focused() ではなくペーンの側から決め、コマンドに明示して渡す
+  // herdr-app にコピーモードは無く、選択のコマンドで組み立てる。カーソルは 1 文字の選択で表す。
+  // キーボードはこの mod にあるため、端末は focused() ではなくペーンの側から決め、コマンドに明示して渡す
   copyStart() {
     const terminal = panes().find((p) => p.focused)?.terminal;
     if (!terminal) return;
@@ -233,9 +232,48 @@ export default class WezStatus extends View {
     });
   }
 
+  // 選択は select の後すぐには更新されないため、続けて打たれたキーは自分で覚えた位置から動かす
+  copyCursor() {
+    return this.copy.at ?? this.copySelection()?.end ?? null;
+  }
+
+  // 端を伸ばしてから縮めると、その間だけ範囲 (上下の移動では行の選択に見える) が描かれるため、
+  // 行き先を数えて直接選ぶ。表示を追うのは adjust_selection だけなので、表示の外へ出るときと、
+  // 行き先を数えられない移動 (行末・末尾・ページ) は端を伸ばしてから縮める
   copyMove(direction, times, cx) {
+    const at = this.copy.visual ? null : this.copyCursor();
+    const target = at && {
+      left: [at.row, at.col - 1],
+      right: [at.row, at.col + 1],
+      up: [at.row - times, at.col],
+      down: [at.row + times, at.col],
+      line_start: [at.row, 0],
+      home: [0, 0],
+    }[direction];
+    if (target && this.copyGo(target[0], target[1], cx)) return;
+    this.copy.at = null;
     for (let i = 0; i < times; i++) run("terminal.adjust_selection", { terminal: this.copy.terminal, direction });
     if (!this.copy.visual) this.copyCollapseSoon(cx);
+  }
+
+  // 列の上限 (と全画面のアプリでは行の上限) は分からない。端より先は select が失敗して選択がその場に
+  // 残るので、少し待って実際の選択と食い違っていれば、覚えた位置をそちらに戻す
+  copyGo(row, col, cx) {
+    const terminal = this.copy.terminal;
+    const scroll = panes().find((p) => p.terminal === terminal)?.scroll;
+    if (scroll) {
+      row = Math.min(row, scroll.total - 1);
+      if (row < scroll.offset || row >= scroll.offset + scroll.len) return false;
+    }
+    const at = { row: Math.max(0, row), col: Math.max(0, col) };
+    this.copy.at = at;
+    this.collapseTimer?.cancel();
+    run("terminal.select", { terminal, at });
+    cx.timer.after(100, () => {
+      const end = this.copy?.at === at ? this.copySelection()?.end : null;
+      if (end && (end.row !== at.row || end.col !== at.col)) this.copy.at = end;
+    });
+    return true;
   }
 
   // v と V。同じキーで選ぶのをやめ、今の端の 1 文字に戻す
@@ -245,6 +283,7 @@ export default class WezStatus extends View {
     const terminal = this.copy.terminal;
     if (this.copy.visual === kind) {
       this.copy.visual = null;
+      this.copy.at = end;
       run("terminal.select", { terminal, at: end });
     } else {
       this.copy.visual = kind;
