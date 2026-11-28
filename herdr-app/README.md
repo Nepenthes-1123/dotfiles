@@ -53,6 +53,17 @@ hc machine ls
 | `mods/gwt-spaces/` | サイドバーのスペース一覧。同梱の `spaces` mod の複製で、bare ルートのスペースを親にして worktree をツリーで並べ、worktree のスペースに `リポジトリ/ブランチ`、bare ルートのスペースに `リポジトリ` の名前を付ける (ツリーの中ではブランチだけ表示)。親の行の右端のボタンでリポジトリごとに畳める。ラベルジャンプのラベルも描き、`gwt-spaces.fold:<マシン名>` でマシンを開閉する | herdr のサイドバー |
 | `mods/agent-goto/` | エージェントとペーンの端末を探して移る (`LEADER s`)。TUI の Go to と同じく、開いた直後は `j`/`k` で行、`←`/`→` でスペース、`a`/`b`/`w`/`i`/`d` で状態 (すべて・blocked・working・idle・done) を絞り込み、`/` で文字の検索 (名前・スペース・タブ・フォルダ・状態の言葉) に入る | herdr の Go to (`prefix+g`) |
 | `mods/sd-anim/` | 透過アニメーション。レイアウトのサイドバー下部のブロックに置く (`ctrl-shift-alt-b` の `layout.toggle:sd-anim` で表示を切り替え、レールに畳んでいる間は描かない) | `background.lua` の 3 層目 |
+| `upstream/` | 複製元にした同梱 mod (`0.1.18/<名前>/`) と、herdr-app の `LICENSE` (Apache-2.0)。リンクはしない | (新規) |
+
+## 本家の更新を取り込む
+
+同梱 mod は起動のたびに herdr-app の版に戻るが、複製 (`wez-tabs`・`wez-pane`・`wez-agents`・`gwt-spaces`・`gwt-worktree`) と `os-toast` は更新されない。そのままでも動き続けるので、取り込むのは本家の新しい機能が欲しいときか、API が変わって壊れたときだけでよい。
+
+1. 本家が何を変えたかを見る (dotfiles の `herdr-app/` で): `git diff --no-index upstream/0.1.18/tabs/main.js ~/.config/herdr-app/mods/tabs/main.js` (Windows のフォルダは `/mnt/c/Users/<ユーザー>/.config/herdr-app/mods/`)
+2. 小さな変更なら、複製に手で当てる。大きく書き換わっていたら、`herdr-app do mod.clone '{"name":"tabs","as":"tabs-new"}'` で複製し直し、複製の冒頭の「同梱版からの変更」を当て直してから元の名前に差し替える
+3. 新しい版の同梱 mod を `upstream/<版>/` に保存し (改行は LF にする)、複製の `mod.json` の `cloned_from.version` と冒頭の版を合わせる
+
+複製と `upstream/` は herdr-app の同梱 mod を元にしており、Apache-2.0 に従う (`upstream/LICENSE`)。変えた箇所は各複製の冒頭に書いてある。
 
 ## キーの対応
 
