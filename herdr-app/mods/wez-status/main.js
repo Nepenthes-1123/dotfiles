@@ -216,7 +216,19 @@ export default class WezStatus extends View {
     if (!terminal) return;
     this.copy = { terminal, visual: null };
     run("terminal.select", { terminal, at: "cursor" });
+    this.copySize(terminal).then(
+      (size) => { if (this.copy?.terminal === terminal) this.copy.size = size; },
+      (error) => notify({ title: "コピーモード: 端末の大きさを読めない", body: `${error}`, level: "warning" }),
+    );
     this.enter("COPY");
+  }
+
+  // 端より先を select すると失敗してエラーのトーストが出るが、mod の API は端末の行数・列数を返さない
+  async copySize(terminal) {
+    const r = await hc(["get", terminal, "--json"]);
+    if (r.code !== 0) throw new Error(`hc get ${terminal}: ${r.stderr.trim()}`);
+    const { rows, cols } = JSON.parse(r.stdout);
+    return { rows, cols };
   }
 
   copySelection() {
@@ -238,8 +250,8 @@ export default class WezStatus extends View {
   }
 
   // 端を伸ばしてから縮めると、その間だけ範囲 (上下の移動では行の選択に見える) が描かれるため、
-  // 行き先を数えて直接選ぶ。表示を追うのは adjust_selection だけなので、表示の外へ出るときと、
-  // 行き先を数えられない移動 (行末・末尾・ページ) は端を伸ばしてから縮める
+  // 行き先を数えて直接選ぶ。表示を追うのは adjust_selection だけなので、表示の外へ出るとき・
+  // 行き先を数えられない移動 (行末・末尾・ページ)・端末の大きさを読み終える前は、端を伸ばしてから縮める
   copyMove(direction, times, cx) {
     const at = this.copy.visual ? null : this.copyCursor();
     const target = at && {
@@ -250,29 +262,25 @@ export default class WezStatus extends View {
       line_start: [at.row, 0],
       home: [0, 0],
     }[direction];
-    if (target && this.copyGo(target[0], target[1], cx)) return;
+    if (target && this.copyGo(target[0], target[1])) return;
     this.copy.at = null;
     for (let i = 0; i < times; i++) run("terminal.adjust_selection", { terminal: this.copy.terminal, direction });
     if (!this.copy.visual) this.copyCollapseSoon(cx);
   }
 
-  // 列の上限 (と全画面のアプリでは行の上限) は分からない。端より先は select が失敗して選択がその場に
-  // 残るので、少し待って実際の選択と食い違っていれば、覚えた位置をそちらに戻す
-  copyGo(row, col, cx) {
-    const terminal = this.copy.terminal;
+  copyGo(row, col) {
+    const { terminal, size } = this.copy;
+    if (!size) return false;
+    // 行は履歴の先頭から数える。全画面のアプリ (scroll が null) には履歴が無く、画面の行数で終わる
     const scroll = panes().find((p) => p.terminal === terminal)?.scroll;
-    if (scroll) {
-      row = Math.min(row, scroll.total - 1);
-      if (row < scroll.offset || row >= scroll.offset + scroll.len) return false;
-    }
-    const at = { row: Math.max(0, row), col: Math.max(0, col) };
+    const at = {
+      row: Math.max(0, Math.min(row, (scroll ? scroll.total : size.rows) - 1)),
+      col: Math.max(0, Math.min(col, size.cols - 1)),
+    };
+    if (scroll && (at.row < scroll.offset || at.row >= scroll.offset + scroll.len)) return false;
     this.copy.at = at;
     this.collapseTimer?.cancel();
     run("terminal.select", { terminal, at });
-    cx.timer.after(100, () => {
-      const end = this.copy?.at === at ? this.copySelection()?.end : null;
-      if (end && (end.row !== at.row || end.col !== at.col)) this.copy.at = end;
-    });
     return true;
   }
 
