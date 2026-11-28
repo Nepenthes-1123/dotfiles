@@ -75,6 +75,8 @@
     "cmd-v": "terminal.paste",
     "shift-insert": "terminal.paste",
     "paste": "terminal.paste",
+    "ctrl-shift-x": "wez-status.copy",
+    "cmd-x": "wez-status.copy",
     "ctrl-shift-f": "terminal.search",
     "cmd-f": "terminal.search",
     "shift-pageup": { "command": "terminal.scroll", "args": { "pages": -1 } },

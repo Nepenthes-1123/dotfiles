@@ -6,6 +6,7 @@
 //   wez-status.worktree-open    既存ワークツリーを開く
 //   wez-status.worktree-remove  ワークツリーを削除
 //   wez-status.sidebar          サイドバーを細いレールと元の幅で切り替える (herdr の compact 表示相当)
+//   wez-status.copy             コピーモード (WezTerm の copy_mode)
 //   wez-status.last-tab         今のスペースの最後のタブを選ぶ (WezTerm の ctrl-9)
 //   wez-status.jump             ラベルジャンプ。今のタブのペイン・今のスペースのタブ・スペース・エージェントに
 //                               ラベルを出し、打ったラベルの先へ移る。マシンの開閉と新しいスペースもラベルで選べる。ラベルは wez-pane・wez-tabs・gwt-spaces・
@@ -14,6 +15,8 @@
 //                               終わると閉じる。leader.json から引数付きで呼ぶ
 // リサイズモード中は h/j/k/l・矢印でペーンの境界を動かし、Esc・Enter・Ctrl+C で抜ける。
 // ジャンプモード中は Backspace で 1 文字戻し、Esc・合わないキーで抜ける。
+// コピーモード中は h/j/k/l・矢印・0/$・g/G・Ctrl+B/F/U/D で動き、v (文字)・V (行) で選び始め、y でコピーして抜ける。
+// Esc・q・Ctrl+C で何もせずに抜ける。herdr-app の選択のコマンドに単語の移動が無いので w/b/e は無い。
 //
 // LEADER を keys.json の連続キー ("ctrl-space s") で書かないのは、GPUI が待っている途中の状態を
 // mod から読めず LEADER の表示が出せないのと、待ち時間が 1 秒固定で変えられないため。
@@ -25,11 +28,13 @@ import { run, openOverlay, closeOverlay, spaces, panes, agents, machines, focuse
 // colors.lua の配色
 const FADE = ["#8a3375", "#9f377e", "#b33c86", "#c54390", "#d64b9f", "#e55ea8", "#f071b5"];
 const TEXT = "#fee6ee";
-const MODE = { NORMAL: "#cbb6ff", RESIZE: "#f59574", LEADER: "#f59574", JUMP: "#f59574" };
+const MODE = { NORMAL: "#cbb6ff", RESIZE: "#f59574", LEADER: "#f59574", JUMP: "#f59574", COPY: "#f41d99" };
 // 左手のホームポジションから順に割り振る
 const JUMP_KEYS = "asdfghjklqwertyuiopzxcvbnm";
 // キーボードをこの mod に取るコマンド
-const MODES = new Set(["wez-status.jump", "wez-status.resize"]);
+const MODES = new Set(["wez-status.jump", "wez-status.resize", "wez-status.copy"]);
+// コピーモードのキーと、terminal.adjust_selection の向き
+const COPY_MOVES = { h: "left", left: "left", l: "right", right: "right", k: "up", up: "up", j: "down", down: "down", 0: "line_start", home: "line_start", $: "line_end", end: "line_end", pageup: "page_up", pagedown: "page_down" };
 const STEP = 20; // px。WezTerm の AdjustPaneSize 1 セルの代わり
 const DIRS = { h: "left", left: "left", l: "right", right: "right", k: "up", up: "up", j: "down", down: "down" };
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -129,6 +134,8 @@ export default class WezStatus extends View {
       });
     } else if (name === "resize") {
       this.enter("RESIZE");
+    } else if (name === "copy") {
+      this.copyStart();
     } else if (name === "last-tab") {
       const tabs = spaces().find((s) => s.active)?.tabs ?? [];
       if (tabs.length) run("tab.select", { id: tabs[tabs.length - 1].id });
@@ -200,6 +207,78 @@ export default class WezStatus extends View {
     } else {
       this.leave();
     }
+  }
+
+  // herdr-app にコピーモードは無く、選択のコマンドで組み立てる。カーソルは 1 文字の選択で表し、
+  // 動かすときは選択の端を伸ばしてから、その端に選び直す。キーボードはこの mod にあるため、
+  // 端末は focused() ではなくペーンの側から決め、コマンドに明示して渡す
+  copyStart() {
+    const terminal = panes().find((p) => p.focused)?.terminal;
+    if (!terminal) return;
+    this.copy = { terminal, visual: null };
+    run("terminal.select", { terminal, at: "cursor" });
+    this.enter("COPY");
+  }
+
+  copySelection() {
+    return terminals().find((t) => t.address === this.copy.terminal)?.selection ?? null;
+  }
+
+  // 選択はコマンドの後で更新されるので、少し待ってから端に選び直す
+  copyCollapseSoon(cx) {
+    this.collapseTimer?.cancel();
+    this.collapseTimer = cx.timer.after(50, () => {
+      const end = this.copySelection()?.end;
+      if (end && this.mode === "COPY" && !this.copy.visual) run("terminal.select", { terminal: this.copy.terminal, at: end });
+    });
+  }
+
+  copyMove(direction, times, cx) {
+    for (let i = 0; i < times; i++) run("terminal.adjust_selection", { terminal: this.copy.terminal, direction });
+    if (!this.copy.visual) this.copyCollapseSoon(cx);
+  }
+
+  // v と V。同じキーで選ぶのをやめ、今の端の 1 文字に戻す
+  copyVisual(kind) {
+    const end = this.copySelection()?.end;
+    if (!end) return;
+    const terminal = this.copy.terminal;
+    if (this.copy.visual === kind) {
+      this.copy.visual = null;
+      run("terminal.select", { terminal, at: end });
+    } else {
+      this.copy.visual = kind;
+      run("terminal.select", { terminal, at: end, mode: kind === "line" ? "line" : "cell" });
+    }
+  }
+
+  copyLeave(yank) {
+    const terminal = this.copy.terminal;
+    this.copy = null;
+    this.collapseTimer?.cancel();
+    // terminal.copy はキーボードのある端末を写すので、ペーンへ戻す leave() の後に出す
+    this.leave();
+    if (yank) run("terminal.copy");
+    run("terminal.clear_selection", { terminal });
+  }
+
+  copyKey(e, cx) {
+    // Shift 付きの文字が "G" で来るか "g" と shift で来るかを区別しない
+    const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    const control = e.modifiers.control;
+    const shift = e.modifiers.shift || k !== e.key;
+    const half = Math.max(1, Math.floor((panes().find((p) => p.terminal === this.copy.terminal)?.scroll?.len ?? 20) / 2));
+    if (k === "escape" || k === "q" || (control && (k === "c" || k === "g"))) this.copyLeave(false);
+    else if (k === "y" && !control) this.copyLeave(true);
+    else if (k === "v" && !control) this.copyVisual(shift ? "line" : "cell");
+    else if (k === "g" && !control) this.copyMove(shift ? "end" : "home", 1, cx);
+    else if (control && k === "b") this.copyMove("page_up", 1, cx);
+    else if (control && k === "f") this.copyMove("page_down", 1, cx);
+    else if (control && k === "u") this.copyMove("up", half, cx);
+    else if (control && k === "d") this.copyMove("down", half, cx);
+    else if (COPY_MOVES[k] && !control) this.copyMove(COPY_MOVES[k], 1, cx);
+    else return false;
+    return true;
   }
 
   // herdr-app の New worktree / Open worktree と同じ開き方
@@ -287,6 +366,8 @@ export default class WezStatus extends View {
       this.leaderKey(e, cx);
     } else if (this.mode === "JUMP") {
       this.jumpKey(e);
+    } else if (this.mode === "COPY") {
+      if (!this.copyKey(e, cx)) return;
     } else if (this.mode === "RESIZE") {
       const k = e.key;
       if (k === "escape" || k === "enter" || (k === "c" && e.modifiers.control)) {
@@ -311,6 +392,7 @@ export default class WezStatus extends View {
       if (this.handle.is_focused()) this.hadFocus = true;
       else if (this.hadFocus) {
         this.mode = "NORMAL";
+        this.copy = null;
         // 描画中に shared を書き換えると、それを見ている mod の描画とぶつかるため後で消す
         if (shared("jump")) Promise.resolve().then(() => setShared("jump", null));
       }
@@ -325,7 +407,7 @@ export default class WezStatus extends View {
       // UI フォントは数字の幅がそろわず、時計が秒ごとに伸び縮みする。モード名の padEnd も等幅が前提
       .font_family(settings().font_family ?? "JetBrains Mono")
       .text_size(12)
-      .child(cell(FADE[0], MODE[this.mode], this.mode.padEnd(6, " ")))
+      .child(cell(FADE[0], MODE[this.mode], (this.copy?.visual ? "VISUAL" : this.mode).padEnd(6, " ")))
       .child(cell(FADE[1], TEXT, clock()));
   }
 }

@@ -75,6 +75,7 @@ herdr-app 自体がマルチプレクサなので、`herdr.lua` の「herdr の�
 | `ctrl-shift-pageup/down` | タブの並べ替え | `tab.move` |
 | `shift-pageup/down` | スクロール | `terminal.scroll` |
 | `ctrl-shift-c` / `v`、`ctrl-insert` / `shift-insert` | コピー / 貼り付け | `terminal.copy` / `terminal.paste` |
+| `ctrl-shift-x` | コピーモード | `wez-status.copy`。h/j/k/l・矢印・`0`/`$`・`g`/`G`・`ctrl-b`/`f`/`u`/`d` で動き、`v` (文字)・`V` (行) で選び始め、`y` でコピーして抜ける。Esc・`q`・`ctrl-c` で抜ける。右下は `COPY`、選んでいる間は `VISUAL` |
 | `ctrl-shift-f` | 検索 | `terminal.search` |
 | `ctrl-shift-p` | コマンドパレット | `app.palette` |
 | `ctrl-shift-<` / `>` / `ctrl-0` | 文字の大きさ | `app.zoom_out` / `zoom_in` / `zoom_reset` (アプリ全体の拡大縮小) |
@@ -116,7 +117,7 @@ keys.json の連続キー (`"ctrl-space s"`) を使わないのは、GPUI が待
 | WezTerm の設定 | 理由 | 代わり |
 | --- | --- | --- |
 | ステータスのバッテリー | mod からバッテリーを読めない | 無し |
-| コピーモード (`ctrl-shift-x`)、`copy_mode`・`search_mode` のキーテーブル | herdr-app にコピーモードが無い | マウス選択 (`copy_on_select`)、`ctrl-shift-f` の検索 |
+| コピーモードの単語の移動 (`w`/`b`/`e`)・`f`/`t` のジャンプ・`o`・矩形選択、`search_mode` のキーテーブル | herdr-app の選択のコマンドは上下左右・ページ・行頭行末・先頭末尾だけで、コピーモードは `wez-status` で組み立てている | 上下左右と行頭行末で動く。検索は `ctrl-shift-f` |
 | QuickSelect (`ctrl-shift-space`) | 無い | 無し |
 | 文字の選択 (`ctrl-shift-u`) | 無い | OS の文字入力 |
 | スクロールバックの消去 (`ctrl-shift-b`) | コマンドが無い | シェルで `clear` |
@@ -135,6 +136,7 @@ keys.json の連続キー (`"ctrl-space s"`) を使わないのは、GPUI が待
 
 - [ ] `ctrl-space` で右下が `LEADER` になり、続けて `s` `r` `e` などが効く。2 秒で抜け、nvim などに余計な Ctrl+Space が届かない
 - [ ] `LEADER f` でペーン・タブ・Spaces・Agents にラベルが出て、打つとそこへ移る。Esc やクリックで抜けるとラベルが消える
+- [ ] `ctrl-shift-x` のコピーモードで、動かすとカーソル (1 文字の選択) が動き、`v` で範囲を選んで `y` でコピーできる。抜けると選択が消える
 - [ ] `ctrl-9` で最後のタブに移る
 - [ ] `LEADER r` のリサイズモードで h/j/k/l が効き、Esc でキー入力がペーンに戻る
 - [x] `LEADER ctrl-g` の lazygit が WSL のワークスペースで開き、Esc が lazygit に届き、`q` で閉じるとオーバーレイも閉じる
