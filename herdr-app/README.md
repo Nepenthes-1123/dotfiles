@@ -46,6 +46,8 @@ hc machine ls
 | `layouts/wezterm.json` | 下にタブバーと右ステータス、サイドバーは細いレールで始める、非アクティブペーンを暗く、背景の透過 | `format.lua`、`background.lua` |
 | `mods/wez-status/` | 右ステータス (モード表示と時刻)、LEADER モード (`leader.json`)、リサイズモード、サイドバーの折りたたみ、ワークツリーのダイアログを開く | `status.lua`、`leader`、`key_tables.resize_pane` |
 | `mods/os-toast/` | エージェントの通知 (needs you / finished) を OS の通知にも出す | (新規) |
+| `mods/gwt-worktree/` | worktree の作成・開く・削除のダイアログ。同梱の `worktree` mod の複製で、gwt-init の構成 (`<project>/.git` が実体の bare) では `<project>/<ブランチ名>` に作り、bare ルートのスペースからも操作できる。削除のときに `b` でマージ済みのブランチも消せる | herdr の `[worktrees]`、`gwt-init` |
+| `mods/gwt-spaces/` | サイドバーのスペース一覧。同梱の `spaces` mod の複製で、bare ルートのスペースを親にして worktree をツリーで並べ、worktree のスペースに `リポジトリ/ブランチ` の名前を付ける (ツリーの中ではブランチだけ表示) | herdr のサイドバー |
 | `mods/sd-anim/` | 透過アニメーション。レイアウトのサイドバー下部のブロックに置く (`ctrl-shift-alt-b` の `layout.toggle:sd-anim` で表示を切り替え、レールに畳んでいる間は描かない) | `background.lua` の 3 層目 |
 
 ## キーの対応
@@ -78,7 +80,7 @@ herdr-app 自体がマルチプレクサなので、`herdr.lua` の「herdr の�
 | `LEADER s`、`LEADER t` | ワークスペース選択 / herdr セッション選択 | `mod.open:picker` (スペースとタブの絞り込み) |
 | `LEADER S` | ワークスペース作成 | `space.new` |
 | `LEADER $` | ワークスペース名の変更 | `space.rename` |
-| `LEADER n` / `o` / `x` | herdr のワークツリー作成 / 開く / 削除 | herdr-app のワークツリーのダイアログ |
+| `LEADER n` / `o` / `x` | herdr のワークツリー作成 / 開く / 削除 | `gwt-worktree` のダイアログ。bare ルートから `x` を押すと、消す worktree を一覧から選ぶ |
 | `LEADER e` | herdr のサイドバー | `wez-status.sidebar` (消さずに細いレールと元の幅で切り替える。herdr の compact 表示) |
 | `LEADER d` | herdr のデタッチ | `window.close` (端末は herdr-core で動き続ける) |
 | `LEADER T` | herdr の外のシェル | `space.new` をこのマシン (Windows 側) に作る |
@@ -119,6 +121,7 @@ keys.json の連続キー (`"ctrl-space s"`) を使わないのは、GPUI が待
 | 左下のアニメーションを文字の後ろに描く | 同上。また GPUI は APNG を動かさない (GIF と WebP だけ) | サイドバーの下部に `sd-anim` mod のブロックとして置く (不透明度 0.4)。素材は dotfiles-assets の `sd_animation.webp` (APNG と同じ元動画から 150×200 で作ったもの)。mod の `image()` はアプリのフォルダの中しか読めないので、`dot.sh assets` が `~/.config/herdr-app/assets/` にリンクを張る。素材が無い環境ではブロックを隠す |
 | 游明朝・Hiragino へのフォールバック指定 | フォントは 1 つしか指定できない | 日本語は OS のフォールバックに任せる |
 | `ctrl-9` で最後のタブ | `tab.select` は位置だけ | 9 番目のタブ |
+| 右クリックメニューと「+」メニューの worktree の項目を gwt-worktree にする | 同梱の `menu`・`new-menu` mod が同梱の `worktree` mod を名前で開くため、複製しない限り差し替えられない | `LEADER n` / `o` / `x` を使う (メニューから作ると `~/.herdr/worktrees` に作られる) |
 | 状態に応じたペーン枠の色 | 枠の色は通常とフォーカスの 2 つだけ | 各ペーンのヘッダーに状態が出る (herdr-app 標準) |
 
 ## 確かめること
@@ -130,6 +133,8 @@ keys.json の連続キー (`"ctrl-space s"`) を使わないのは、GPUI が待
 - [x] `LEADER ctrl-g` の lazygit が WSL のワークスペースで開き、Esc が lazygit に届き、`q` で閉じるとオーバーレイも閉じる
 - [ ] `ctrl-alt-shift-h/j/k/l` が効く (Windows では Ctrl+Alt が AltGr として扱われることがある)
 - [ ] `¥` キーで `\` が入る (JIS 配列で herdr-app が `¥` をどう受け取るか未確認。不要なら `keys.json` から消す)
+- [ ] bare ルートのスペース (例: `~/WorkSpace/gtodo-md`) の下に worktree のスペースがツリーで並び、`gtodo-md/main` などの名前が付く
+- [ ] bare ルートから `LEADER n` で `<project>/<ブランチ名>` に作れ、`LEADER x` で一覧から選んで消せる。`b` でブランチも消せる
 - [ ] フォントの大きさ: WezTerm の 13 はポイント、herdr-app はピクセルなので 17 にした
 - [x] 背景の透過。アプリの一番外側はテーマの `background` で塗られるため、レイアウトの `colors` で `background` と `canvas` を透明にしている。透け具合はペーンの `background` の不透明度で決める
 - [ ] ペーンの暗さ (`veil` 0.6)

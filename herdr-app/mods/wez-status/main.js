@@ -139,7 +139,7 @@ export default class WezStatus extends View {
     const space = spaces().find((s) => s.active);
     if (!space) return;
     const size = action === "new" ? { width: 460, height: 280 } : { width: 560, height: 480 };
-    openOverlay({ mod: "worktree", kind: "dialog", ...size, props: { space: space.id, folder: pane?.cwd ?? undefined, action } });
+    openOverlay({ mod: "gwt-worktree", kind: "dialog", ...size, props: { space: space.id, folder: pane?.cwd ?? undefined, action } });
   }
 
   // 端末を、タブのペーンにならないよう herdr の印 (herdr.space / herdr.tab) を付けずにコアで起動し、

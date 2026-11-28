@@ -1,9 +1,17 @@
 // Worktree dialog: { space, action: "new" | "open" | "remove" } or
 // { folder, machine } for a repo without a space; optional { branch, tab, argv }.
+//
+// herdr-app 0.1.18 の同梱 worktree mod (Apache-2.0) を `mod.clone` で複製し、gwt-init の構成
+// (<project>/.git が実体の bare リポジトリで、worktree は <project>/<ブランチ名>) に合わせたもの。
+// 同梱版からの変更 (本家の更新を取り込むときに見比べる箇所):
+//   - bare ルート (<project> そのもの) のスペースからも、作成・開く・削除ができる
+//   - その構成のリポジトリでは、作成先を settings.json の worktrees.directory ではなく <project>/ にする
+//   - bare ルートから削除するときは、一覧から消す worktree を選ぶ
+//   - 削除のとき、マージ済みならブランチも消せる (b で切り替える)
 
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, Scrollbar } from "gpui-base";
-import { run, props, closeOverlay, theme, spaces, panes, terminals, exec, home, appHome, readTextFile } from "herdr";
+import { run, props, closeOverlay, theme, spaces, panes, terminals, exec, home, appHome, readTextFile, notify } from "herdr";
 
 // Where a space is now: its first terminal's live folder, else where it was made.
 function place(s, all = panes()) {
@@ -54,7 +62,8 @@ async function checkouts(repo, on) {
     const path = lines.find((l) => l.startsWith("worktree "))?.slice(9);
     if (!path || lines.some((l) => l === "bare" || l.startsWith("prunable"))) continue;
     const branch = lines.find((l) => l.startsWith("branch "))?.slice(7).replace(/^refs\/heads\//, "") ?? null;
-    out.push({ path, branch, main: out.length === 0, at: branch ? (when.get(branch) ?? 0) : 0 });
+    // gwt の構成では bare が先頭に来て飛ばされ、どの worktree も対等なので、メインの印を付けない
+    out.push({ path, branch, main: !repo.gwt && out.length === 0, at: branch ? (when.get(branch) ?? 0) : 0 });
   }
   return out.sort((a, b) => b.main - a.main || b.at - a.at);
 }
@@ -112,14 +121,19 @@ async function submodules(top, on) {
 
 // The repo a folder belongs to: its main checkout and name, and whether
 // the folder is itself a linked worktree. null outside git.
+// gwt: <project>/.git が実体の bare (gwt-init の構成)。top は bare ルートでは null
 async function repoOf(folder, on) {
   const top = await git(folder, ["rev-parse", "--show-toplevel"], on);
   const common = await git(folder, ["rev-parse", "--path-format=absolute", "--git-common-dir"], on);
-  if (!top.ok || !common.ok) return null;
+  if (!common.ok) return null;
   const main = common.out.endsWith("/.git") ? common.out.slice(0, -5) : common.out;
   // A bare repo hidden beside its worktrees (<project>/.bare) is named after its project.
   const parts = main.split("/"), name = parts.at(-1) === ".bare" ? parts.at(-2) : parts.at(-1);
-  return { top: top.out, main, name, linked: main !== top.out };
+  // worktree の中で聞くと --is-bare-repository は false になるため、共通の git フォルダに聞く
+  const gwt = common.out.endsWith("/.git") && (await git(folder, ["--git-dir", common.out, "rev-parse", "--is-bare-repository"], on)).out === "true";
+  // bare ルートには作業ツリーが無く、--show-toplevel が失敗する
+  if (!top.ok && !gwt) return null;
+  return { top: top.ok ? top.out : null, main, name, linked: top.ok && main !== top.out, gwt };
 }
 
 export default class Worktree extends View {
@@ -130,7 +144,7 @@ export default class Worktree extends View {
     this.text = props()?.branch ?? "";
     this.list = undefined; // open: the checkouts, once read
     this.at = 0;
-    this.input = InputState.new({ value: this.text, placeholder: this.opening ? "filter worktrees" : "branch name" });
+    this.input = InputState.new({ value: this.text, placeholder: this.opening || props()?.action === "remove" ? "filter worktrees" : "branch name" });
     this.input.on("change", (_e, cx) => { this.text = this.input.value(); this.error = ""; this.at = 0; cx.notify(); });
     this.input.on("submit", (_e, cx) => this.go(cx));
     this.inputFocused = true;
@@ -144,6 +158,9 @@ export default class Worktree extends View {
     this.repo = undefined; // undefined: looking, null: not in git
     this.dirty = false;
     this.unpushed = [];
+    this.picking = false; // remove: bare ルートから、消す worktree を一覧で選んでいる
+    this.target = null; // remove: 消す worktree { path, branch }
+    this.dropBranch = false;
     cx.spawn(async (cx) => {
       try {
         if (this.on) {
@@ -158,8 +175,13 @@ export default class Worktree extends View {
         // The repo is set last: Enter does nothing until the warnings it consents to are known.
         const repo = await repoOf(this.folder, this.on);
         if (repo && props().action === "remove") {
-          this.dirty = (await git(repo.top, ["--no-optional-locks", "-c", "core.fsmonitor=false", "status", "--porcelain"], this.on)).out !== "";
-          this.unpushed = (await submodules(repo.top, this.on)).unpushed;
+          if (repo.linked) {
+            const branch = await git(repo.top, ["symbolic-ref", "-q", "--short", "HEAD"], this.on);
+            await this.aim({ path: repo.top, branch: branch.ok ? branch.out : null });
+          } else if (repo.gwt) {
+            this.picking = true;
+            this.list = await checkouts(repo, this.on);
+          }
         }
         if (repo && this.opening) this.list = await checkouts(repo, this.on);
         this.repo = repo;
@@ -168,7 +190,7 @@ export default class Worktree extends View {
         // done, so the keyboard must move there now — a focus call made while
         // loading lands on nothing and the dialog stays keyboard-dead.
         this.handle.focus();
-        if (props().action !== "remove") cx.timer.after(100, () => this.input.focus());
+        if (props().action !== "remove" || this.picking) cx.timer.after(100, () => this.input.focus());
         if (props().branch) await this.work(cx);
       } catch (error) { this.repo = null; this.error = String(error); cx.notify(); }
     });
@@ -183,14 +205,37 @@ export default class Worktree extends View {
     closeOverlay(props().overlay);
   }
 
+  // 一覧を出している間 (開く・消す worktree を選ぶ) の Enter は key() が受ける
+  listing() {
+    return this.opening || (this.picking && !this.target);
+  }
+
+  // 消す worktree を決め、失うものがあるかを先に調べておく (Enter はその警告への同意になる)
+  async aim(c) {
+    this.dirty = (await git(c.path, ["--no-optional-locks", "-c", "core.fsmonitor=false", "status", "--porcelain"], this.on)).out !== "";
+    this.unpushed = (await submodules(c.path, this.on)).unpushed;
+    this.target = { path: c.path, branch: c.branch };
+  }
+
+  pick(c, cx) {
+    if (!c || this.busy) return;
+    this.busy = true;
+    cx.spawn(async (cx) => {
+      try { await this.aim(c); } catch (error) { this.error = String(error); }
+      this.busy = false;
+      this.handle.focus();
+      cx.notify();
+    });
+  }
+
   go(cx) {
-    if (this.busy || !this.repo) return;
+    if (this.busy || !this.repo || this.listing()) return;
     cx.spawn(async (cx) => this.work(cx));
   }
 
   async work(cx) {
     const remove = props()?.action === "remove";
-    if (this.busy || !this.repo || (remove && !this.repo.linked)) return;
+    if (this.busy || !this.repo || (remove && !this.target)) return;
     this.busy = true;
     this.error = "";
     cx.notify();
@@ -204,15 +249,20 @@ export default class Worktree extends View {
   async create() {
     const branch = this.text.trim();
     if (!branch) return "Type a branch name.";
-    const path = `${this.root}/${this.repo.name}/${slug(branch)}`;
+    const path = `${this.home()}/${slug(branch)}`;
     const exists = (await git(this.repo.main, ["show-ref", "--verify", "--quiet", `refs/heads/${branch}`], this.on)).ok;
     const add = exists ? ["worktree", "add", path, branch] : ["worktree", "add", "-b", branch, path, "HEAD"];
-    const r = await git(this.repo.top, add, this.on, 600_000);
+    const r = await git(this.repo.top ?? this.repo.main, add, this.on, 600_000);
     if (!r.ok) return r.err || "git worktree add failed.";
     const p = props();
     // Leave spaces unnamed so they follow the checkout folder and nest under the repo.
     run("space.new", { folder: path, machine: this.on ?? "", tab: p.tab, argv: p.argv });
     return "";
+  }
+
+  // 新しい worktree を置くフォルダ
+  home() {
+    return this.repo.gwt ? this.repo.main : `${this.root}/${this.repo.name}`;
   }
 
   shown() {
@@ -229,13 +279,14 @@ export default class Worktree extends View {
   }
 
   async remove(cx) {
-    const s = this.space();
-    const status = await git(this.repo.top, ["--no-optional-locks", "-c", "core.fsmonitor=false", "status", "--porcelain"], this.on);
+    const path = this.target.path;
+    const s = this.picking ? spaceOf(path, this.list, this.on, spaces(), panes()) : this.space();
+    const status = await git(path, ["--no-optional-locks", "-c", "core.fsmonitor=false", "status", "--porcelain"], this.on);
     if (!status.ok) return status.err || "git status failed.";
     // git refuses a worktree with submodules unless forced, because their
     // history goes with it. The popup already showed what's at risk; only
     // risk that appeared since it opened gets one more warning.
-    const { mods, unpushed } = await submodules(this.repo.top, this.on);
+    const { mods, unpushed } = await submodules(path, this.on);
     const changed = (status.out && !this.dirty) || unpushed.some((name) => !this.unpushed.includes(name));
     this.dirty ||= status.out !== "";
     this.unpushed = [...new Set([...this.unpushed, ...unpushed])];
@@ -243,7 +294,7 @@ export default class Worktree extends View {
     const list = await git(this.repo.main, ["-c", "core.quotePath=false", "worktree", "list", "--porcelain"], this.on);
     if (!list.ok) return list.err || "git worktree list failed.";
     const checkout = list.out.split(/\n\n+/).map((record) => record.split("\n"))
-      .find(([path]) => path === `worktree ${this.repo.top}`);
+      .find(([line]) => line === `worktree ${path}`);
     const lock = checkout?.find((field) => field === "locked" || field.startsWith("locked "));
     if (lock) return lock === "locked" ? "This worktree is locked." : `This worktree is locked: ${lock.slice(7)}`;
 
@@ -259,22 +310,38 @@ export default class Worktree extends View {
       await cx.sleep(50);
     }
     const force = this.dirty || mods.length > 0;
-    const r = await git(this.repo.main, ["worktree", "remove", ...(force ? ["--force"] : []), this.repo.top], this.on, 600_000);
+    const r = await git(this.repo.main, ["worktree", "remove", ...(force ? ["--force"] : []), path], this.on, 600_000);
     if (!r.ok) return r.err || "git worktree remove failed.";
+    // worktree はもう消えているので、ブランチを消せなくてもダイアログには残さず知らせるだけにする
+    if (this.dropBranch && this.target.branch) {
+      const b = await git(this.repo.main, ["branch", "-d", this.target.branch], this.on);
+      if (!b.ok) notify({ title: `Kept branch ${this.target.branch}`, body: b.err, level: "warning" });
+    }
     return "";
+  }
+
+  toggleBranch(cx) {
+    if (!this.target?.branch) return;
+    this.dropBranch = !this.dropBranch;
+    cx.notify();
   }
 
   key(e, cx) {
     if (e.key === "escape") return this.close();
-    if (this.opening) {
+    if (this.listing()) {
       const n = this.shown().length;
-      if (e.key === "enter") this.open(this.shown()[this.at]);
+      if (e.key === "enter") this.opening ? this.open(this.shown()[this.at]) : this.pick(this.shown()[this.at], cx);
       else if ((e.key === "down" || e.key === "up") && n) this.at = (this.at + (e.key === "down" ? 1 : n - 1)) % n;
       else return;
       cx.stop_propagation();
       return cx.notify();
     }
-    if (e.key === "enter" && props()?.action === "remove") return this.go(cx);
+    if (props()?.action !== "remove") return;
+    if (e.key === "enter") return this.go(cx);
+    if (e.key === "b") {
+      cx.stop_propagation();
+      this.toggleBranch(cx);
+    }
   }
 
   renderOpen(t) {
@@ -296,7 +363,7 @@ export default class Worktree extends View {
         .cursor_pointer()
         .when(on, (el) => el.bg(t.selected))
         .when(!on, (el) => el.hover((s) => s.bg(t.hover)))
-        .on_click(() => this.open(c))
+        .on_click((_e, cx) => this.opening ? this.open(c) : this.pick(c, cx))
         .child(
           h_flex()
             .gap(8)
@@ -318,7 +385,7 @@ export default class Worktree extends View {
       .gap(10)
       .bg(t.popover)
       .text_size(13)
-      .child(h_flex().child(div().flex_1().font_semibold().text_color(t.foreground).child(`Open worktree${r ? ` of ${r.name}` : ""}`)).child(div().text_size(11).text_color(t.dim).child(r ? count : "")))
+      .child(h_flex().child(div().flex_1().font_semibold().text_color(t.foreground).child(`${this.opening ? "Open" : "Remove"} worktree${r ? ` of ${r.name}` : ""}`)).child(div().text_size(11).text_color(t.dim).child(r ? count : "")))
       .when(r === undefined || (r && this.list === undefined), (el) => el.child(div().text_color(t.muted).child("\u2026")))
       .when(r === null, (el) => el.child(div().text_color(t.muted).child(`${this.folder ? tilde(this.folder, this.userHome ?? "") : "This folder"} is not in a git repository.`)))
       .when(Boolean(r && this.list), (el) =>
@@ -340,27 +407,28 @@ export default class Worktree extends View {
               .child(Scrollbar.vertical("wt-list").absolute().inset_0()),
           ),
       )
-      .child(h_flex().justify_end().text_size(11).text_color(t.dim).child("\u2191\u2193 choose \u00b7 \u21b5 open \u00b7 esc close"));
+      .child(h_flex().justify_end().text_size(11).text_color(t.dim).child(`\u2191\u2193 choose \u00b7 \u21b5 ${this.opening ? "open" : "remove\u2026"} \u00b7 esc close`));
   }
 
   render(cx) {
     const t = theme();
-    if (this.opening) return this.renderOpen(t);
+    if (this.listing()) return this.renderOpen(t);
     const remove = props()?.action === "remove";
     const s = this.space();
     const r = this.repo;
-    const title = remove ? `Remove worktree ${s?.name ?? ""}?` : `New worktree${r ? ` of ${r.name}` : ""}`;
+    const what = this.picking ? this.target?.branch ?? "" : s?.name ?? "";
+    const title = remove ? `Remove worktree ${what}?` : `New worktree${r ? ` of ${r.name}` : ""}`;
     const detail =
       r === undefined
         ? "…"
         : r === null
           ? `${this.folder ? tilde(this.folder, this.userHome) : "This folder"} is not in a git repository.`
           : remove
-            ? !r.linked
+            ? !this.target
               ? "This is the repository's main checkout, not a worktree."
-              : `Closes the space and deletes ${tilde(r.top, this.userHome)}. The branch stays.`
-            : `A new space on a checkout in ${tilde(this.root, this.userHome)}/${r.name}/. A branch that exists is checked out; a new one starts from here.`;
-    const blocked = !r || (remove && !r.linked);
+              : `Closes the space and deletes ${tilde(this.target.path, this.userHome)}.${this.dropBranch ? "" : " The branch stays."}`
+            : `A new space on a checkout in ${tilde(this.home(), this.userHome)}/. A branch that exists is checked out; a new one starts from here.`;
+    const blocked = !r || (remove && !this.target);
     return v_flex()
       .id("worktree")
       .track_focus(this.handle)
@@ -374,6 +442,14 @@ export default class Worktree extends View {
       .child(div().text_color(t.muted).child(detail))
       .when(remove && this.dirty, (el) => el.child(div().text_color(t.blocked).child("It has uncommitted changes: they will be lost.")))
       .when(remove && this.unpushed.length > 0, (el) => el.child(div().text_color(t.blocked).child(`Submodule ${this.unpushed.join(", ")} has commits that aren't pushed anywhere: they will be lost.`)))
+      .when(remove && Boolean(this.target?.branch), (el) => el.child(
+        div()
+          .id("wt-drop-branch")
+          .cursor_pointer()
+          .text_color(this.dropBranch ? t.foreground : t.muted)
+          .on_click((_e, cx) => this.toggleBranch(cx))
+          .child(`${this.dropBranch ? "\u2611" : "\u2610"} Also delete branch ${this.target?.branch} if it is merged (b)`),
+      ))
       .when(!remove && !blocked, (el) =>
         el.child(
           Input.new(this.input)

@@ -2,6 +2,13 @@
 // grouped by machine when more than one is known. After a space's name, the repo
 // its first terminal is in now, only where unusual: branch, ahead/behind. Agent state lives in the agents list, not here. Click to
 // switch, right-click for its menu, drag to reorder.
+//
+// herdr-app 0.1.18 の同梱 spaces mod (Apache-2.0) を `mod.clone` で複製し、gwt-init の構成
+// (<project>/.git が実体の bare リポジトリで、worktree は <project>/<ブランチ名>) に合わせたもの。
+// 同梱版からの変更 (本家の更新を取り込むときに見比べる箇所):
+//   - bare ルートのスペースを親として扱い、その worktree のスペースを下にツリーで並べる
+//   - 名前を付けていない worktree のスペースに「リポジトリ/ブランチ」の名前を付ける
+//   - ツリーの中では、親と重なる「リポジトリ/」を省いて表示する
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, ScrollHandle } from "gpui-base";
@@ -79,7 +86,8 @@ export function tone(t, status) {
 
 export default class Spaces extends View {
   init(_props, cx) {
-    this.git = {}; // where() -> { name, branch, ahead, behind, repo, linked }, null: not a repo
+    this.git = {}; // where() -> { name, branch, ahead, behind, repo, linked, bare }, null: not a repo
+    this.renamed = new Set(); // 名前を付けたスペース (付け直しを繰り返さない)
     this.checked = {}; // where() -> when it was last looked at
     this.unsure = new Set(); // where()s git couldn't answer for (a machine away)
     this.pending = new Set(); // where()s to look at next
@@ -252,6 +260,16 @@ export default class Spaces extends View {
         exec("git", ["rev-parse", "--path-format=absolute", "--show-toplevel"], { cwd, on }),
         exec("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], { cwd, on }),
       );
+      // bare ルートには作業ツリーが無く --show-toplevel が失敗するので、親になれるかは別に聞く
+      if (r.code !== 0 && common.code === 0) {
+        const repo = common.stdout.replace(/\n$/, "");
+        const bare = await exec("git", ["--git-dir", repo, "rev-parse", "--is-bare-repository"], { cwd, on });
+        if (repo.endsWith("/.git") && bare.code === 0 && bare.stdout.trim() === "true") {
+          this.git[key] = { name: repoName(repo), branch: null, ahead: 0, behind: 0, repo: JSON.stringify([on, repo]), linked: false, bare: true };
+          if (!on) this.watch(repo, cx);
+          return;
+        }
+      }
       if (r.code !== 0 || common.code !== 0) {
         // Only git's own "no" is remembered as no repo; anything else is asked again.
         if (!/not a git repository/i.test(r.code !== 0 ? r.stderr : common.stderr)) {
@@ -318,6 +336,13 @@ export default class Spaces extends View {
     const list = sp.map((w, i) => ({ w, i, g: this.git[where(w, ps)] ?? null }));
     const mains = new Set(list.filter((r) => r.g && !r.g.linked).map((r) => r.g.repo));
     const nested = (r) => r.g?.linked && mains.has(r.g.repo);
+    // フォルダ名 (.main など) のままでは、Agents の一覧や通知でどのリポジトリか分からない。
+    // 自分で付けた名前は変えない
+    for (const r of list) {
+      if (!r.g?.linked || r.w.named || r.g.branch === "(detached)" || this.renamed.has(r.w.id)) continue;
+      this.renamed.add(r.w.id);
+      run("space.rename", { id: r.w.id, name: `${r.g.name}/${r.g.branch}` });
+    }
     const out = [];
     const placed = new Set(); // repos whose worktrees are listed (under the first of its spaces)
     for (const r of list) {
@@ -438,7 +463,7 @@ export default class Spaces extends View {
   // and master/main go: nearly every space is on one. When the row is full, it
   // and the name both start from their text's width and give way in proportion.
   gitTail(g, tree, name, t) {
-    const raw = g.branch ?? "detached";
+    const raw = g.bare ? "" : g.branch ?? "detached";
     const fullName = name.toLowerCase();
     const emoji = EMOJI.exec(name)?.[0];
     const label = emoji ? name.slice(emoji.length).trim().toLowerCase() : fullName;
@@ -464,6 +489,7 @@ export default class Spaces extends View {
 
   row({ w, i, g, tree }, t) {
     const on = w.active;
+    const name = tree && g && w.name.startsWith(`${g.name}/`) ? w.name.slice(g.name.length + 1) : w.name;
     const fromIndex = this.pressed === null ? -1 : spaces().findIndex(s => s.id === this.pressed);
     const colors = shared("space.colors") ?? {};
     const color = colors[w.id] ?? "ansi6";
@@ -514,8 +540,8 @@ export default class Spaces extends View {
           .items_center()
           .when(Boolean(tree), el => el.pl(22).child(svg("mods/workspace-chrome/branch.svg").size(13).flex_none().text_color(t.dim)))
           .when(!tree, el => el.child(h_flex().size(18).flex_none().rounded(5).bg(fill).items_center().justify_center().text_size(10.5).font_bold().text_color("#ffffff").child(spaceAvatar(w.name))))
-          .child(div().flex_initial().min_w(SIDE_MIN).truncate().text_color(t.foreground).child(w.name))
-          .child(g ? this.gitTail(g, tree, w.name, t) : div().flex_1()),
+          .child(div().flex_initial().min_w(SIDE_MIN).truncate().text_color(t.foreground).child(name))
+          .child(g ? this.gitTail(g, tree, name, t) : div().flex_1()),
       );
   }
 
