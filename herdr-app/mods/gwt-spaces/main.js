@@ -12,6 +12,7 @@
 //   - 親の行の右端のボタンで、リポジトリごとに worktree を畳める (選択中のスペースは畳んでも出す)
 //   - LEADER f のラベルジャンプのラベルを、行・マシンの見出し・新しいスペースのボタンに描く
 //   - `gwt-spaces.fold:<マシン名>` (この端末は空) でマシンを開閉する (LEADER f から使う)
+//   - ブランチの GitHub の PR (番号と状態) と CI の結果を、行の右に出す。クリックでブラウザに開く
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, ScrollHandle } from "gpui-base";
@@ -76,6 +77,29 @@ async function both(a, b) {
   return done.map((d) => d.value);
 }
 
+// gh を呼ぶ間隔の下限。リポジトリの中でコマンドやエージェントの番が終わるたび (と FALLBACK ごと) に
+// 見直すが、GitHub の API の回数を使い切らないよう、これより短い間隔では呼ばない
+const GH_MIN = 30000;
+// gh は mise などで入れていると、ログインシェルを通さないと PATH に無い (exec はシェルの設定を読まない)
+function gh(args, cwd, on) {
+  if (!on) return exec("gh", args, { cwd });
+  return exec("sh", ["-c", 'exec "${SHELL:-sh}" -lc \'exec gh "$@"\' gh "$@"', "sh", ...args], { cwd, on });
+}
+// GitHub のリモートが無いリポジトリは、印を出さないだけで誤りではない
+const NOT_GITHUB = /no git remotes|none of the git remotes|not a git repository|known GitHub host/i;
+// PR のチェック (CheckRun・StatusContext) や Actions の実行をまとめた結果。1 つでも落ちていれば failure
+function ciState(items) {
+  let pending = false;
+  for (const c of items ?? []) {
+    const result = (c.conclusion || c.state || "").toUpperCase();
+    if ((c.status && c.status.toUpperCase() !== "COMPLETED") || result === "PENDING" || result === "EXPECTED") pending = true;
+    else if (!["SUCCESS", "NEUTRAL", "SKIPPED"].includes(result)) return "failure";
+  }
+  return pending ? "pending" : items?.length ? "success" : null;
+}
+const PR_COLOR = { open: "ansi2", draft: "dim", merged: "ansi5", closed: "ansi1" };
+const CI_MARK = { success: ["\u2713", "ansi2"], failure: ["\u2717", "ansi1"], pending: ["\u25cf", "ansi3"] };
+
 // What a stored color name looks like on an avatar (the same in every mod
 // that draws space avatars): one strong color per hue, light and dark alike.
 const MARK = { ansi6: "#22a99a", ansi3: "#e3814f", ansi4: "#5b8def", ansi5: "#8b7cf6", ansi2: "#3fae6a", ansi1: "#d9649a" };
@@ -100,6 +124,8 @@ export function tone(t, status) {
 export default class Spaces extends View {
   init(_props, cx) {
     this.git = {}; // where() -> { name, branch, ahead, behind, repo, linked, bare }, null: not a repo
+    this.gh = {}; // repo -> { branches: { <ブランチ>: { pr, state, ci, url } } } または { error }
+    this.ghAt = {}; // repo -> gh を最後に呼んだとき
     this.renamed = new Set(); // 名前を付けたスペース (付け直しを繰り返さない)
     this.checked = {}; // where() -> when it was last looked at
     this.unsure = new Set(); // where()s git couldn't answer for (a machine away)
@@ -145,6 +171,7 @@ export default class Spaces extends View {
     for (const s of sp) if (!this.shown.has(s.id)) this.born[s.id] ??= now;
     const due = this.due(now, sp, panes());
     if (due.size) this.refreshGit(due, cx);
+    this.refreshGh(due, now, cx);
     if (sp.some((s) => !this.shown.has(s.id)) || this.orderingDue(now)) cx.notify();
   }
 
@@ -317,6 +344,83 @@ export default class Spaces extends View {
       this.git[key] ??= null;
       this.unsure.add(key);
     }
+  }
+
+  // git を見直したリポジトリと、まだ一度も見ていないリポジトリの PR と CI を見直す
+  refreshGh(due, now, cx) {
+    const repos = new Map();
+    for (const [k, g] of Object.entries(this.git)) {
+      if (!g?.repo || repos.has(g.repo)) continue;
+      if ((due.has(k) || !(g.repo in this.ghAt)) && now - (this.ghAt[g.repo] ?? 0) > GH_MIN) repos.set(g.repo, JSON.parse(k)[1]);
+    }
+    for (const [repo, cwd] of repos) {
+      this.ghAt[repo] = now;
+      cx.spawn(async (cx) => {
+        await this.checkGh(repo, cwd);
+        cx.notify();
+      });
+    }
+  }
+
+  async checkGh(repo, cwd) {
+    const on = JSON.parse(repo)[0];
+    let prs, runs;
+    try {
+      [prs, runs] = await both(
+        gh(["pr", "list", "--state", "all", "--limit", "50", "--json", "number,state,isDraft,headRefName,url,statusCheckRollup"], cwd, on),
+        gh(["run", "list", "--limit", "50", "--json", "headBranch,headSha,status,conclusion,url"], cwd, on),
+      );
+    } catch {
+      // Couldn't ask (the machine is away): keep what it showed, look again later.
+      return;
+    }
+    const failed = [prs, runs].find((r) => r.code !== 0);
+    if (failed) {
+      const error = failed.stderr.trim() || `gh exited ${failed.code}`;
+      this.gh[repo] = NOT_GITHUB.test(error) ? { branches: {} } : { error };
+      return;
+    }
+    const branches = {};
+    // 新しい順に来るので、同じブランチの古い PR (閉じて作り直したもの) は見ない
+    for (const p of JSON.parse(prs.stdout)) {
+      branches[p.headRefName] ??= {
+        pr: p.number,
+        state: p.state === "OPEN" && p.isDraft ? "draft" : p.state.toLowerCase(),
+        ci: ciState(p.statusCheckRollup),
+        url: p.url,
+      };
+    }
+    // PR の無いブランチ (main など) は、最新のコミットで動いた実行をまとめる
+    const latest = {};
+    for (const r of JSON.parse(runs.stdout)) {
+      const l = (latest[r.headBranch] ??= { sha: r.headSha, url: r.url, runs: [] });
+      if (l.sha === r.headSha) l.runs.push(r);
+    }
+    for (const [branch, l] of Object.entries(latest)) branches[branch] ??= { ci: ciState(l.runs), url: l.url };
+    this.gh[repo] = { branches };
+  }
+
+  ghBadge(g, t) {
+    const info = this.gh[g.repo];
+    if (!info || g.bare || !g.branch) return null;
+    const stop = (el) => el.cursor_pointer().on_mouse_down("left", (_e, cx) => cx.stop_propagation());
+    if (info.error) {
+      return stop(div().id(`gh-${g.repo}-${g.branch}`).flex_none().text_color(t.ansi3).child("!"))
+        .tooltip(`gh: ${info.error}`)
+        .on_click((_e, cx) => cx.stop_propagation());
+    }
+    const b = info.branches[g.branch];
+    if (!b) return null;
+    const ci = CI_MARK[b.ci];
+    return stop(h_flex().id(`gh-${g.repo}-${g.branch}`).flex_none().gap(3).items_center().rounded(4).px(2))
+      .hover((s) => s.bg(t.hover))
+      .tooltip([b.pr ? `PR #${b.pr} ${b.state}` : "", b.ci ? `CI ${b.ci}` : ""].filter(Boolean).join(" \u00b7 "))
+      .on_click((_e, cx) => {
+        cx.stop_propagation();
+        cx.open_url(b.url);
+      })
+      .when(Boolean(b.pr), (el) => el.child(div().text_color(t[PR_COLOR[b.state]] ?? t.dim).child(`#${b.pr}`)))
+      .when(Boolean(ci), (el) => el.child(div().text_color(t[ci[1]]).child(ci[0])));
   }
 
   watch(repo, cx) {
@@ -521,7 +625,8 @@ export default class Spaces extends View {
       .text_color(t.dim)
       .when(Boolean(where), (el) => el.child(div().min_w(0).truncate().child(where)))
       .when(g.ahead > 0, (el) => el.child(div().flex_none().text_color(t.ansi2).child(`\u2191${g.ahead}`)))
-      .when(g.behind > 0, (el) => el.child(div().flex_none().text_color(t.ansi1).child(`\u2193${g.behind}`)));
+      .when(g.behind > 0, (el) => el.child(div().flex_none().text_color(t.ansi1).child(`\u2193${g.behind}`)))
+      .children([this.ghBadge(g, t)].filter(Boolean));
   }
 
   toggleMachine(m) {
