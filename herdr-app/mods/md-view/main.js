@@ -1,14 +1,13 @@
 // Markdown を右のペーンに整形して出す。LEADER m で、今のペーンのフォルダと、そのマシンの
-// slip-box (~/Documents/slip-box) の .md を一覧にして選ぶ。props に file があればペーン、
-// 無ければ (mod.open で開いた) 一覧として描く。
+// Obsidian の vault の .md を一覧にして選ぶ。props に file があればペーン、無ければ
+// (mod.open で開いた) 一覧として描く。
 // ペーンは保存されるたびに読み直し、相対リンクの .md と [[ノート名]] は同じペーンで辿り、
 // http はブラウザで開く。
 
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, TextView } from "gpui-base";
-import { exec, readTextFile, focused, spaces, run, notify, props, closeOverlay, theme, window, home } from "herdr";
+import { exec, readTextFile, focused, spaces, run, notify, props, closeOverlay, theme, window } from "herdr";
 
-const VAULT = "Documents/slip-box";
 const VISIBLE = 14;
 const ROW = 32;
 // 保存を拾う間隔。watchFolder は手元のマシンしか見られず、WSL のファイルを読むので読み比べる
@@ -29,31 +28,44 @@ function join(dir, rel) {
   return out.join("/");
 }
 
-// exec は手元のマシンでは cwd を省くとホームで動くとは限らないため、手元だけ明示する
-const atHome = (on) => (on ? { on } : { on, cwd: home() });
-
 async function lines(command, args, options, separator) {
   const r = await exec(command, args, options);
   if (r.code !== 0) throw new Error(r.stderr.trim() || `${command} exited ${r.code}`);
   return r.stdout.split(separator).filter(Boolean);
 }
 
-// git の中は ls-files (無視したものを除く)、外 (と作業ツリーの無い bare ルート) は find で浅く探す
-async function hereFiles(cwd, on) {
+// git の中は ls-files (無視したものを除く)、外 (と作業ツリーの無い bare ルート) は find で浅く探す。
+// 手元の Windows では find が別物 (find.exe) なので、git の外は探さない
+async function listMd(cwd, on) {
   try {
     return await lines("git", ["ls-files", "-z", "-co", "--exclude-standard", "--", "*.md"], { cwd, on }, "\0");
-  } catch {
+  } catch (error) {
+    if (!on && window()?.platform === "windows") throw error;
     const found = await lines("find", [".", "-maxdepth", "3", "-name", "*.md", "-not", "-path", "*/node_modules/*", "-not", "-path", "*/.git/*"], { cwd, on }, "\n");
     return found.map((f) => f.replace(/^\.\//, ""));
   }
 }
 
+// vault の場所は nvim の obsidian.nvim と同じく OBSIDIAN_VAULT_PATH、無ければ ~/Documents/slip-box。
+// exec はシェルの設定を読まないので、ログインシェル (Windows は PowerShell) から読む。フォルダが無ければ空
+const VAULT_SH = 'v="${OBSIDIAN_VAULT_PATH:-$HOME/Documents/slip-box}"; case "$v" in "~"*) v="$HOME${v#"~"}";; esac; [ -d "$v" ] && printf %s "$v"; exit 0';
+const VAULT_PS = "$v = if ($env:OBSIDIAN_VAULT_PATH) { $env:OBSIDIAN_VAULT_PATH } else { Join-Path $HOME 'Documents/slip-box' }; if ($v.StartsWith('~')) { $v = $HOME + $v.Substring(1) }; if (Test-Path -PathType Container $v) { [Console]::Write($v) }";
+
+async function vaultPath(on) {
+  const r = on || window()?.platform !== "windows"
+    ? await exec("sh", ["-c", 'exec "${SHELL:-sh}" -lc "$1"', "sh", VAULT_SH], { on })
+    : await exec("powershell.exe", ["-NoProfile", "-Command", VAULT_PS], { on });
+  if (r.code !== 0) throw new Error(r.stderr.trim() || `vault: exited ${r.code}`);
+  return r.stdout.trim() || null;
+}
+
 // vault の無いマシンでは null
 async function vaultFiles(on) {
-  const top = await exec("git", ["-C", VAULT, "rev-parse", "--show-toplevel"], atHome(on));
-  if (top.code !== 0) return null;
-  const root = top.stdout.trim();
-  return { root, files: await lines("git", ["ls-files", "-z", "-co", "--exclude-standard", "--", "*.md"], { cwd: root, on }, "\0") };
+  const path = await vaultPath(on);
+  if (!path) return null;
+  const top = await exec("git", ["-C", path, "rev-parse", "--show-toplevel"], { on });
+  const root = join("", top.code === 0 ? top.stdout.trim() : path);
+  return { root, files: await listMd(root, on) };
 }
 
 // GitHub の alert と Obsidian の callout (`> [!NOTE] 見出し`) の印。別名は Obsidian に合わせる
@@ -237,7 +249,7 @@ export default class MdView extends View {
     const f = focused();
     this.on = spaces().find((s) => s.id === f?.space)?.machine ?? null;
     const cwd = f?.cwd ?? null;
-    this.input = InputState.new({ placeholder: "Markdown を探す (このフォルダと slip-box)" });
+    this.input = InputState.new({ placeholder: "Markdown を探す (このフォルダと vault)" });
     this.input.on("change", (_e, cx) => {
       this.filter = this.input.value();
       this.at = 0;
@@ -246,7 +258,7 @@ export default class MdView extends View {
     this.input.on("submit", () => this.open(this.rows()[this.at]));
     this.input.focus();
     cx.spawn(async (cx) => {
-      const [here, vault] = await Promise.allSettled([cwd ? hereFiles(cwd, this.on) : Promise.resolve([]), vaultFiles(this.on)]);
+      const [here, vault] = await Promise.allSettled([cwd ? listMd(cwd, this.on) : Promise.resolve([]), vaultFiles(this.on)]);
       const entries = [];
       const seen = new Set();
       const add = (path, label, kind) => {
@@ -298,7 +310,7 @@ export default class MdView extends View {
       .on_click(() => this.open(e))
       .child(div().flex_none().text_color(t.foreground).child(basename(e.label)))
       .child(div().flex_1().min_w(0).truncate().text_size(11).text_color(t.dim).child(dirname(e.label) === e.label ? "" : dirname(e.label)))
-      .child(div().flex_none().text_size(11).text_color(e.kind === "vault" ? t.ansi5 : t.dim).child(e.kind === "vault" ? "slip-box" : "here"));
+      .child(div().flex_none().text_size(11).text_color(e.kind === "vault" ? t.ansi5 : t.dim).child(e.kind));
     return v_flex()
       .id("md-pick")
       .w_full()
