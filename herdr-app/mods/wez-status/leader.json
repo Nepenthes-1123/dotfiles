@@ -21,6 +21,7 @@
     "r": "wez-status.resize",
     "d": "window.close",
     "e": "wez-status.sidebar",
+    "f": "wez-status.jump",
     "shift-t": { "command": "space.new", "args": { "machine": "" } },
     "ctrl-k": "space.prev",
     "ctrl-j": "space.next",

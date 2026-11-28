@@ -6,21 +6,27 @@
 //   wez-status.worktree-open    既存ワークツリーを開く
 //   wez-status.worktree-remove  ワークツリーを削除
 //   wez-status.sidebar          サイドバーを細いレールと元の幅で切り替える (herdr の compact 表示相当)
+//   wez-status.jump             ラベルジャンプ。今のタブのペイン・今のスペースのタブ・スペース・エージェントに
+//                               ラベルを出し、打ったラベルの先へ移る。ラベルは wez-pane・wez-tabs・gwt-spaces・
+//                               wez-agents が shared("jump") を見て描く
 //   wez-status.popup {argv}     argv を選択中のペーンのフォルダで起動し、画面の上に重ねて開く (herdr の type = "popup")。
 //                               終わると閉じる。leader.json から引数付きで呼ぶ
 // リサイズモード中は h/j/k/l・矢印でペーンの境界を動かし、Esc・Enter・Ctrl+C で抜ける。
+// ジャンプモード中は Backspace で 1 文字戻し、Esc・合わないキーで抜ける。
 //
 // LEADER を keys.json の連続キー ("ctrl-space s") で書かないのは、GPUI が待っている途中の状態を
 // mod から読めず LEADER の表示が出せないのと、待ち時間が 1 秒固定で変えられないため。
 
 import { View, div } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { run, openOverlay, closeOverlay, spaces, panes, focused, terminals, hc, nextCommand, layout, shared, setShared, window, appHome, readTextFile, watchFolder, notify, commands, settings } from "herdr";
+import { run, openOverlay, closeOverlay, spaces, panes, agents, focused, terminals, hc, nextCommand, layout, shared, setShared, window, appHome, readTextFile, watchFolder, notify, commands, settings } from "herdr";
 
 // colors.lua の配色
 const FADE = ["#8a3375", "#9f377e", "#b33c86", "#c54390", "#d64b9f", "#e55ea8", "#f071b5"];
 const TEXT = "#fee6ee";
-const MODE = { NORMAL: "#cbb6ff", RESIZE: "#f59574", LEADER: "#f59574" };
+const MODE = { NORMAL: "#cbb6ff", RESIZE: "#f59574", LEADER: "#f59574", JUMP: "#f59574" };
+// 左手のホームポジションから順に割り振る
+const JUMP_KEYS = "asdfghjklqwertyuiopzxcvbnm";
 const STEP = 20; // px。WezTerm の AdjustPaneSize 1 セルの代わり
 const DIRS = { h: "left", left: "left", l: "right", right: "right", k: "up", up: "up", j: "down", down: "down" };
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -73,6 +79,9 @@ export default class WezStatus extends View {
     this.handle = cx.focus_handle();
     this.leader = { timeout_ms: DEFAULT_TIMEOUT, keys: {} };
     this.popups = new Map();
+    this.jumps = new Map(); // ラベル -> [コマンド, 引数]
+    // shared は保存されるため、ジャンプ中に落ちたときのラベルが次の起動に残らないよう消す
+    if (shared("jump")) setShared("jump", null);
     cx.timer.every(1000, (cx) => {
       this.closeEndedPopups();
       cx.notify();
@@ -117,6 +126,8 @@ export default class WezStatus extends View {
       });
     } else if (name === "resize") {
       this.enter("RESIZE");
+    } else if (name === "jump") {
+      this.jump();
     } else if (name === "sidebar") {
       toggleSidebar();
     } else if (name === "popup") {
@@ -131,6 +142,47 @@ export default class WezStatus extends View {
     this.mode = mode;
     this.hadFocus = false;
     this.handle.focus();
+  }
+
+  jump() {
+    const all = spaces();
+    const space = all.find((s) => s.active);
+    const tab = space?.tabs?.find((t) => t.active);
+    const targets = [
+      ...panes().filter((p) => tab && p.tab === tab.id).map((p) => [`pane:${p.pane}`, "pane.focus", { pane: p.pane }]),
+      ...(space?.tabs ?? []).map((t) => [`tab:${t.id}`, "tab.select", { id: t.id }]),
+      ...all.map((s) => [`space:${s.id}`, "space.select", { id: s.id }]),
+      ...agents().map((a) => [`agent:${a.address}`, "agent.focus", { terminal: a.address }]),
+    ];
+    if (targets.length === 0) return;
+    // 1 文字と 2 文字を混ぜると、1 文字のラベルが 2 文字のラベルの打ち始めと区別できないため長さをそろえる
+    const n = JUMP_KEYS.length;
+    const name = (i) => (targets.length <= n ? JUMP_KEYS[i] : JUMP_KEYS[Math.floor(i / n) % n] + JUMP_KEYS[i % n]);
+    this.jumps = new Map(targets.map(([, command, args], i) => [name(i), [command, args]]));
+    this.typed = "";
+    setShared("jump", { labels: Object.fromEntries(targets.map(([key], i) => [key, name(i)])), typed: "" });
+    this.enter("JUMP");
+  }
+
+  jumpKey(e) {
+    const k = e.key;
+    if (k === "backspace") {
+      this.typed = this.typed.slice(0, -1);
+    } else if (k.length === 1 && !e.modifiers.control && !e.modifiers.alt && !e.modifiers.platform) {
+      this.typed += k.toLowerCase();
+    } else {
+      this.leave();
+      return;
+    }
+    const hit = this.jumps.get(this.typed);
+    if (hit) {
+      this.leave();
+      run(hit[0], hit[1]);
+    } else if ([...this.jumps.keys()].some((label) => label.startsWith(this.typed))) {
+      setShared("jump", { ...shared("jump"), typed: this.typed });
+    } else {
+      this.leave();
+    }
   }
 
   // herdr-app の New worktree / Open worktree と同じ開き方
@@ -187,6 +239,7 @@ export default class WezStatus extends View {
   // キーボードを、選択中のペーンに戻す
   leave() {
     this.mode = "NORMAL";
+    if (shared("jump")) setShared("jump", null);
     this.leaderTimer?.cancel();
     const pane = panes().find((p) => p.focused);
     if (pane) run("pane.focus", { pane: pane.pane });
@@ -208,6 +261,8 @@ export default class WezStatus extends View {
   key(e, cx) {
     if (this.mode === "LEADER") {
       this.leaderKey(e, cx);
+    } else if (this.mode === "JUMP") {
+      this.jumpKey(e);
     } else if (this.mode === "RESIZE") {
       const k = e.key;
       if (k === "escape" || k === "enter" || (k === "c" && e.modifiers.control)) {
@@ -230,7 +285,11 @@ export default class WezStatus extends View {
     // 得る前の描画では抜けない
     if (this.mode !== "NORMAL") {
       if (this.handle.is_focused()) this.hadFocus = true;
-      else if (this.hadFocus) this.mode = "NORMAL";
+      else if (this.hadFocus) {
+        this.mode = "NORMAL";
+        // 描画中に shared を書き換えると、それを見ている mod の描画とぶつかるため後で消す
+        if (shared("jump")) Promise.resolve().then(() => setShared("jump", null));
+      }
     }
     const cell = (bg, fg, text) => div().h_full().px(10).flex().items_center().bg(bg).text_color(fg).child(text);
     return h_flex()

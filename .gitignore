@@ -132,6 +132,10 @@ wezterm/.wezterm/assets/
 !herdr-app/mods/gwt-spaces/mod.json
 !herdr-app/mods/wez-tabs/main.js
 !herdr-app/mods/wez-tabs/mod.json
+!herdr-app/mods/wez-pane/main.js
+!herdr-app/mods/wez-pane/mod.json
+!herdr-app/mods/wez-agents/main.js
+!herdr-app/mods/wez-agents/mod.json
 !herdr-app/mods/agent-goto/main.js
 !herdr-app/mods/agent-goto/mod.json
 

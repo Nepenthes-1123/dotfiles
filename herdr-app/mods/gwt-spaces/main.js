@@ -10,10 +10,21 @@
 //   - 名前を付けていない worktree のスペースに「リポジトリ/ブランチ」、bare ルートのスペースに「リポジトリ」の名前を付ける
 //   - ツリーの中では、親と重なる「リポジトリ/」を省いて表示する。bare ルートの行にはリポジトリ名を添えない
 //   - 親の行の右端のボタンで、リポジトリごとに worktree を畳める (選択中のスペースは畳んでも出す)
+//   - LEADER f のラベルジャンプのラベルを、行の左端に描く
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, ScrollHandle } from "gpui-base";
 import { spaces, machines, panes, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window, layout } from "herdr";
+
+// LEADER f のラベル。wez-status が shared("jump") に { labels: { "<種類>:<id>": "a" }, typed } を置く。
+// 打ちかけのラベルに合わないものは出さない。行の作りを変えないよう、左端に重ねて描く
+function jumpBadge(key) {
+  const jump = shared("jump");
+  const label = jump?.labels?.[key];
+  if (!label || !label.startsWith(jump.typed ?? "")) return [];
+  return [div().absolute().left(2).top(0).bottom(0).flex().items_center()
+    .child(div().px(4).h(16).flex().items_center().rounded(4).bg("#f59574").text_color("#18131e").text_size(11).font_bold().child(label))];
+}
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -582,7 +593,8 @@ export default class Spaces extends View {
           .child(div().flex_initial().min_w(SIDE_MIN).truncate().text_color(t.foreground).child(name))
           .child(g ? this.gitTail(g, tree, name, t) : div().flex_1())
           .when(kids > 0, (el) => el.child(this.foldButton(w, g.repo, kids, t))),
-      );
+      )
+      .children(jumpBadge(`space:${w.id}`));
   }
 
   compact({ w, i }, t) {
@@ -598,7 +610,8 @@ export default class Spaces extends View {
       .when(!w.active, (el) => el.hover((s) => s.bg(t.hover)))
       .on_click(() => run("space.select", { id: w.id }))
       .child(div().text_color(w.active ? t.foreground : t.muted).child(String(i + 1)))
-      .child(div().absolute().right(5).text_color(tone(t, w.status)).child(glyph(w.status))));
+      .child(div().absolute().right(5).text_color(tone(t, w.status)).child(glyph(w.status)))
+      .children(jumpBadge(`space:${w.id}`)));
   }
 
   render() {

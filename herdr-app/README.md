@@ -44,11 +44,13 @@ hc machine ls
 | `settings.json` | フォント・行の高さ・テーマ | `.wezterm.lua` |
 | `themes/sakura.json` | Sakura の配色 (iTerm2-Color-Schemes と同じ色) と、タブ・サイドバーの色 | `color_scheme`、`colors.lua` |
 | `layouts/wezterm.json` | 下にタブバーと右ステータス、サイドバーは細いレールで始める、非アクティブペーンを暗く、背景の透過 | `format.lua`、`background.lua` |
-| `mods/wez-status/` | 右ステータス (モード表示と時刻)、LEADER モード (`leader.json`)、リサイズモード、サイドバーの折りたたみ、ワークツリーのダイアログを開く | `status.lua`、`leader`、`key_tables.resize_pane` |
-| `mods/wez-tabs/` | 下のタブバー。同梱の `tabs` mod の複製で、最小化・最大化・閉じるのボタンを描かない (`Alt+F4`・`Win+↑`/`↓`・タブバーのダブルクリックで代わりになる) | `window_decorations = "RESIZE"` |
+| `mods/wez-status/` | 右ステータス (モード表示と時刻)、LEADER モード (`leader.json`)、リサイズモード、ラベルジャンプ (`LEADER f`)、サイドバーの折りたたみ、ワークツリーのダイアログを開く | `status.lua`、`leader`、`key_tables.resize_pane` |
+| `mods/wez-tabs/` | 下のタブバー。同梱の `tabs` mod の複製で、最小化・最大化・閉じるのボタンを描かない (`Alt+F4`・`Win+↑`/`↓`・タブバーのダブルクリックで代わりになる)。ラベルジャンプのラベルも描く | `window_decorations = "RESIZE"` |
+| `mods/wez-pane/` | ペーンのヘッダー。同梱の `pane` mod の複製で、ラベルジャンプのラベルを描く | (新規) |
+| `mods/wez-agents/` | サイドバーのエージェント一覧。同梱の `agents` mod の複製で、ラベルジャンプのラベルを描く | (新規) |
 | `mods/os-toast/` | エージェントの通知 (needs you / finished) を OS の通知にも出す | (新規) |
 | `mods/gwt-worktree/` | worktree の作成・開く・削除のダイアログ。同梱の `worktree` mod の複製で、gwt-init の構成 (`<project>/.git` が実体の bare) では `<project>/<ブランチ名>` に作り、bare ルートのスペースからも操作できる。削除のときに `b` でマージ済みのブランチも消せる | herdr の `[worktrees]`、`gwt-init` |
-| `mods/gwt-spaces/` | サイドバーのスペース一覧。同梱の `spaces` mod の複製で、bare ルートのスペースを親にして worktree をツリーで並べ、worktree のスペースに `リポジトリ/ブランチ`、bare ルートのスペースに `リポジトリ` の名前を付ける (ツリーの中ではブランチだけ表示)。親の行の右端のボタンでリポジトリごとに畳める | herdr のサイドバー |
+| `mods/gwt-spaces/` | サイドバーのスペース一覧。同梱の `spaces` mod の複製で、bare ルートのスペースを親にして worktree をツリーで並べ、worktree のスペースに `リポジトリ/ブランチ`、bare ルートのスペースに `リポジトリ` の名前を付ける (ツリーの中ではブランチだけ表示)。親の行の右端のボタンでリポジトリごとに畳める。ラベルジャンプのラベルも描く | herdr のサイドバー |
 | `mods/agent-goto/` | エージェントとペーンの端末を探して移る (`LEADER s`)。TUI の Go to と同じく、開いた直後は `j`/`k` で行、`←`/`→` でスペース、`a`/`b`/`w`/`i`/`d` で状態 (すべて・blocked・working・idle・done) を絞り込み、`/` で文字の検索 (名前・スペース・タブ・フォルダ・状態の言葉) に入る | herdr の Go to (`prefix+g`) |
 | `mods/sd-anim/` | 透過アニメーション。レイアウトのサイドバー下部のブロックに置く (`ctrl-shift-alt-b` の `layout.toggle:sd-anim` で表示を切り替え、レールに畳んでいる間は描かない) | `background.lua` の 3 層目 |
 
@@ -84,6 +86,7 @@ herdr-app 自体がマルチプレクサなので、`herdr.lua` の「herdr の�
 | `LEADER S` | ワークスペース作成 | `space.new` |
 | `LEADER $` | ワークスペース名の変更 | `space.rename` |
 | `LEADER n` / `o` / `x` | herdr のワークツリー作成 / 開く / 削除 | `gwt-worktree` のダイアログ。bare ルートから `x` を押すと、消す worktree を一覧から選ぶ |
+| `LEADER f` | (無し) | `wez-status.jump` (今のタブのペーン・今のスペースのタブ・スペース・エージェントに `a`/`s`/`d`… のラベルを出し、打ったラベルの先へ移る。Backspace で 1 文字戻し、Esc で抜ける) |
 | `LEADER e` | herdr のサイドバー | `wez-status.sidebar` (消さずに細いレールと元の幅で切り替える。herdr の compact 表示) |
 | `LEADER d` | herdr のデタッチ | `window.close` (端末は herdr-core で動き続ける) |
 | `LEADER T` | herdr の外のシェル | `space.new` をこのマシン (Windows 側) に作る |
@@ -132,6 +135,7 @@ keys.json の連続キー (`"ctrl-space s"`) を使わないのは、GPUI が待
 実機で最初に試してほしいもの。合わなければ数字やキーを直す。
 
 - [ ] `ctrl-space` で右下が `LEADER` になり、続けて `s` `r` `e` などが効く。2 秒で抜け、nvim などに余計な Ctrl+Space が届かない
+- [ ] `LEADER f` でペーン・タブ・Spaces・Agents にラベルが出て、打つとそこへ移る。Esc やクリックで抜けるとラベルが消える
 - [ ] `LEADER r` のリサイズモードで h/j/k/l が効き、Esc でキー入力がペーンに戻る
 - [x] `LEADER ctrl-g` の lazygit が WSL のワークスペースで開き、Esc が lazygit に届き、`q` で閉じるとオーバーレイも閉じる
 - [ ] `ctrl-alt-shift-h/j/k/l` が効く (Windows では Ctrl+Alt が AltGr として扱われることがある)

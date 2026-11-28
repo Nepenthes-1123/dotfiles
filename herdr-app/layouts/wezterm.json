@@ -73,7 +73,7 @@
               },
               "min": 90,
               "content": {
-                "mod": "agents"
+                "mod": "wez-agents"
               }
             }
           ]
@@ -140,7 +140,7 @@
                   },
                   "header": {
                     "content": {
-                      "mod": "pane"
+                      "mod": "wez-pane"
                     },
                     "height": 30,
                     "position": "top",

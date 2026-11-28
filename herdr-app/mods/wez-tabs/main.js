@@ -3,10 +3,21 @@
 // 同梱版からの変更 (本家の更新を取り込むときに見比べる箇所):
 //   - Windows と Linux で描いていた最小化・最大化・閉じるのボタンを描かない
 //     (Alt+F4・Win+↑↓・タブバーのダブルクリックで代わりになる)
+//   - LEADER f のラベルジャンプのラベルを、タブの左端に描く
 
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex, ScrollHandle } from "gpui-base";
 import { spaces, panes, run, openOverlay, theme, window, shared, layout, settings } from "herdr";
+
+// LEADER f のラベル。wez-status が shared("jump") に { labels: { "<種類>:<id>": "a" }, typed } を置く。
+// 打ちかけのラベルに合わないものは出さない。行の作りを変えないよう、左端に重ねて描く
+function jumpBadge(key) {
+  const jump = shared("jump");
+  const label = jump?.labels?.[key];
+  if (!label || !label.startsWith(jump.typed ?? "")) return [];
+  return [div().absolute().left(2).top(0).bottom(0).flex().items_center()
+    .child(div().px(4).h(16).flex().items_center().rounded(4).bg("#f59574").text_color("#18131e").text_size(11).font_bold().child(label))];
+}
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -111,7 +122,7 @@ export default class Tabs extends View {
       const lead = panes().find(p => p.tab === c.id && p.program?.agent) ?? panes().find(p => p.tab === c.id);
       const program = lead?.program;
       const name = label(c, lead);
-      return h_flex().id(`tab-${c.id}`).h(29).px(10).gap(7).rounded(7).items_center().flex_none().text_size(12.8)
+      return h_flex().id(`tab-${c.id}`).relative().h(29).px(10).gap(7).rounded(7).items_center().flex_none().text_size(12.8)
         // A rename or status dot on this or an earlier tab can push the active one out.
         .when(i <= active, el => el.on_size_change((_size, cx) => { this.scroll.scroll_to_item(active); cx.notify(); }))
         .border(1).border_color(c.active ? t.border : t.chrome).bg(c.active ? t.raised : t.chrome).text_color(c.active ? t.foreground : t.muted)
@@ -127,7 +138,8 @@ export default class Tabs extends View {
         .child(div().max_w(170).truncate().child(c.zoomed ? `${name} Z` : name))
         .when(c.status === "working", el => el.child(svg("mods/workspace-chrome/spinner.svg").size(12).flex_none().text_color(t.working).spin(900)))
         .when(c.status === "blocked" || c.status === "done", el => el.child(div().size(6).rounded(3).bg(t[c.status])))
-        .when(c.active, el => el.child(div().id(`close-${c.id}`).text_color(t.dim).on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); run("tab.close", { id: c.id }); }).child(svg("mods/pane/close.svg").size(12))));
+        .when(c.active, el => el.child(div().id(`close-${c.id}`).text_color(t.dim).on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); run("tab.close", { id: c.id }); }).child(svg("mods/pane/close.svg").size(12))))
+        .children(jumpBadge(`tab:${c.id}`));
     };
     const root = layout(), sidebar = find(root, "sidebar"), w = window();
     // Old saved rails and a dragged-narrow sidebar can be smaller than the window buttons.
