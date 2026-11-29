@@ -1,12 +1,12 @@
 // Markdown を右のペーンに整形して出す。LEADER m で、今のペーンのフォルダと、そのマシンの
-// Obsidian の vault の .md を一覧にして選ぶ。props に file があればペーン、無ければ
+// Obsidian の vault の .md を一覧にして選ぶ。今のペーンの nvim で開いている .md は先頭に出す。props に file があればペーン、無ければ
 // (mod.open で開いた) 一覧として描く。
 // ペーンは保存されるたびに読み直し、相対リンクの .md と [[ノート名]] は同じペーンで辿り、
 // http はブラウザで開く。
 
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, TextView } from "gpui-base";
-import { exec, readTextFile, focused, spaces, run, notify, props, closeOverlay, theme, window } from "herdr";
+import { exec, hc, readTextFile, focused, panes, spaces, run, notify, props, closeOverlay, theme, window } from "herdr";
 
 const VISIBLE = 14;
 const ROW = 32;
@@ -57,6 +57,25 @@ async function vaultPath(on) {
     : await exec("powershell.exe", ["-NoProfile", "-Command", VAULT_PS], { on });
   if (r.code !== 0) throw new Error(r.stderr.trim() || `vault: exited ${r.code}`);
   return r.stdout.trim() || null;
+}
+
+// nvim 0.10 からは画面の nvim と本体 (--embed の子) が別プロセスで、ソケットは本体の pid で
+// stdpath("run")/nvim.<pid>.<n> にできる。手元の Windows (名前付きパイプ) は見ない
+const NVIM_SH = 'for p in "$1" $(pgrep -P "$1"); do for s in "${XDG_RUNTIME_DIR:-/nonexistent}"/nvim."$p".* /tmp/nvim."$USER"/*/nvim."$p".*; do [ -S "$s" ] || continue; nvim --server "$s" --remote-expr \'expand("%:p")\'; exit $?; done; done; exit 0';
+
+// 今のペーンの前面が nvim なら、開いている .md の絶対パス。それ以外は null
+async function nvimFile(on) {
+  const terminal = panes().find((p) => p.focused)?.terminal;
+  if (!terminal || (!on && window()?.platform === "windows")) return null;
+  const r = await hc(["get", terminal, "--json"]);
+  if (r.code !== 0) throw new Error(`hc get ${terminal}: ${r.stderr.trim()}`);
+  const fg = JSON.parse(r.stdout).foreground;
+  if (fg?.name !== "nvim" || !fg.pid) return null;
+  // PATH (mise の nvim) はログインシェルから借り、グロブが空でも止まらないよう本体は sh で動かす
+  const q = await exec("sh", ["-c", 'exec "${SHELL:-sh}" -lc \'exec sh -c "$1" sh "$2"\' sh "$@"', "sh", NVIM_SH, String(fg.pid)], { on });
+  if (q.code !== 0) throw new Error(`nvim に開いているファイルを聞けない: ${(q.stderr || q.stdout).trim()}`);
+  const path = q.stdout.trim();
+  return /\.(md|markdown)$/i.test(path) ? join("", path) : null;
 }
 
 // vault の無いマシンでは null
@@ -258,7 +277,7 @@ export default class MdView extends View {
     this.input.on("submit", () => this.open(this.rows()[this.at]));
     this.input.focus();
     cx.spawn(async (cx) => {
-      const [here, vault] = await Promise.allSettled([cwd ? listMd(cwd, this.on) : Promise.resolve([]), vaultFiles(this.on)]);
+      const [nvim, here, vault] = await Promise.allSettled([nvimFile(this.on), cwd ? listMd(cwd, this.on) : Promise.resolve([]), vaultFiles(this.on)]);
       const entries = [];
       const seen = new Set();
       const add = (path, label, kind) => {
@@ -266,9 +285,13 @@ export default class MdView extends View {
         seen.add(path);
         entries.push({ path, label, kind });
       };
+      if (nvim.status === "fulfilled" && nvim.value) {
+        const base = [cwd && join("", cwd), vault.value?.root].find((d) => d && nvim.value.startsWith(`${d}/`));
+        add(nvim.value, base ? nvim.value.slice(base.length + 1) : nvim.value, "nvim");
+      }
       if (here.status === "fulfilled") for (const rel of here.value) add(join(cwd, rel), rel, "here");
       if (vault.status === "fulfilled" && vault.value) for (const rel of vault.value.files) add(join(vault.value.root, rel), rel, "vault");
-      const failed = [here, vault].filter((r) => r.status === "rejected").map((r) => String(r.reason));
+      const failed = [nvim, here, vault].filter((r) => r.status === "rejected").map((r) => String(r.reason));
       this.error = failed.length ? failed.join(" / ") : null;
       this.entries = entries;
       cx.notify();
@@ -310,7 +333,7 @@ export default class MdView extends View {
       .on_click(() => this.open(e))
       .child(div().flex_none().text_color(t.foreground).child(basename(e.label)))
       .child(div().flex_1().min_w(0).truncate().text_size(11).text_color(t.dim).child(dirname(e.label) === e.label ? "" : dirname(e.label)))
-      .child(div().flex_none().text_size(11).text_color(e.kind === "vault" ? t.ansi5 : t.dim).child(e.kind));
+      .child(div().flex_none().text_size(11).text_color({ vault: t.ansi5, nvim: t.ansi2 }[e.kind] ?? t.dim).child(e.kind));
     return v_flex()
       .id("md-pick")
       .w_full()
