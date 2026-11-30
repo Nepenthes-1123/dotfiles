@@ -20,7 +20,7 @@
     "8": "space.select:8",
     "9": "space.select:9",
     "r": "wez-status.resize",
-    "d": "window.close",
+    "d": "wez-status.detach",
     "e": "wez-status.sidebar",
     "f": "wez-status.jump",
     "shift-t": { "command": "space.new", "args": { "machine": "" } },

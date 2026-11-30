@@ -8,6 +8,8 @@
 //   wez-status.sidebar          サイドバーを細いレールと元の幅で切り替える (herdr の compact 表示相当)
 //   wez-status.copy             コピーモード (WezTerm の copy_mode)
 //   wez-status.last-tab         今のスペースの最後のタブを選ぶ (WezTerm の ctrl-9)
+//   wez-status.detach           herdr のデタッチ。端末は herdr-core で動き続ける。macOS ではウィンドウを閉じても
+//                               アプリが残るため終了し、それ以外ではウィンドウを閉じる
 //   wez-status.jump             ラベルジャンプ。今のタブのペイン・今のスペースのタブ・スペース・エージェントに
 //                               ラベルを出し、打ったラベルの先へ移る。マシンの開閉と新しいスペースもラベルで選べる。ラベルは wez-pane・wez-tabs・gwt-spaces・
 //                               wez-agents が shared("jump") を見て描く
@@ -153,6 +155,8 @@ export default class WezStatus extends View {
       this.jump();
     } else if (name === "sidebar") {
       toggleSidebar();
+    } else if (name === "detach") {
+      run(window()?.platform === "macos" ? "app.quit" : "window.close");
     } else if (name === "popup") {
       this.popup(args).catch((error) => notify({ title: "wez-status: popup を開けません", body: String(error?.message ?? error), level: "error" }));
     } else if (name.startsWith("worktree-")) {
