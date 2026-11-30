@@ -157,7 +157,7 @@ keys.json の連続キー (`"ctrl-space s"`) を使わないのは、GPUI が待
 - [ ] `¥` キーで `\` が入る (JIS 配列で herdr-app が `¥` をどう受け取るか未確認。不要なら `keys.json` から消す)
 - [ ] bare ルートのスペース (例: `~/WorkSpace/gtodo-md`) の下に worktree のスペースがツリーで並び、`gtodo-md/main` などの名前が付く
 - [ ] bare ルートから `LEADER n` で `<project>/<ブランチ名>` に作れ、`LEADER x` で一覧から選んで消せる。`b` でブランチも消せる
-- [ ] フォントの大きさ: WezTerm の 13 はポイント、herdr-app はピクセルなので 17 にした
+- [x] フォントの大きさ: WezTerm の 13 はポイント、herdr-app はピクセル。実機で見て 14 にした。太さは透過の背景で細く見えるので 500 (Medium)
 - [x] 背景の透過。アプリの一番外側はテーマの `background` で塗られるため、レイアウトの `colors` で `background` と `canvas` を透明にしている。透け具合はペーンの `background` の不透明度で決める
 - [ ] ペーンの暗さ (`veil` 0.6)
 - [ ] タブバーを下に移したので、ウィンドウはタブバーをドラッグして動かす。mac では左上の信号ボタンがペーンに重なるかもしれない
