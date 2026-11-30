@@ -1,7 +1,6 @@
 # WezTerm の設定を herdr-app に移したもの
 
 dotfiles の `wezterm/` (2026-11-27 時点) を、herdr-app 0.1.18 の設定に書き換えたもの。
-`mods/os-toast/main.js` は herdr-app の toast mod (Apache-2.0) を元にしている。
 herdr-app のソースと照合してあるが、実機ではまだ試していない。
 
 ## 入れ方
@@ -25,7 +24,7 @@ WSL を使う Windows では、Windows 側 (Git Bash) → WSL の中の順に実
 1. 最初のスペースを WSL で作る: `herdr-app do space.new --machine wsl`。
    以後、キー操作で作るスペースは、表示中のスペースと同じマシンにできる
 2. レイアウトを `wezterm` に切り替える: `herdr-app do layout.switch --name wezterm` (設定画面のレイアウト一覧からも選べる)
-3. mod を確かめる: `herdr-app check ~/.config/herdr-app/mods/wez-status` と `.../os-toast`
+3. mod を確かめる: `herdr-app check ~/.config/herdr-app/mods/wez-status`
 4. `herdr-app status` にエラーが無いこと
 
 WSL の登録を手で行うときは、PowerShell 7 (`pwsh`) で次を実行する。Windows PowerShell 5.1 や cmd では引用符が崩れる。
@@ -48,7 +47,6 @@ hc machine ls
 | `mods/wez-tabs/` | 下のタブバー。同梱の `tabs` mod の複製で、最小化・最大化・閉じるのボタンを描かない (`Alt+F4`・`Win+↑`/`↓`・タブバーのダブルクリックで代わりになる)。ズーム中のタブには Nerd Font の虫眼鏡を出す。ラベルジャンプのラベルも描く | `window_decorations = "RESIZE"` |
 | `mods/wez-pane/` | ペーンのヘッダー。同梱の `pane` mod の複製で、ラベルジャンプのラベルを描く | (新規) |
 | `mods/wez-agents/` | サイドバーのエージェント一覧。同梱の `agents` mod の複製で、ラベルジャンプのラベルを描く | (新規) |
-| `mods/os-toast/` | エージェントの通知 (needs you / finished) を OS の通知にも出す | (新規) |
 | `mods/gwt-worktree/` | worktree の作成・開く・削除のダイアログ。同梱の `worktree` mod の複製で、gwt-init の構成 (`<project>/.git` が実体の bare) では `<project>/<ブランチ名>` に作り、bare ルートのスペースからも操作できる。削除のときに `b` でマージ済みのブランチも消せる | herdr の `[worktrees]`、`gwt-init` |
 | `mods/gwt-spaces/` | サイドバーのスペース一覧。同梱の `spaces` mod の複製で、bare ルートのスペースを親にして worktree をツリーで並べ、worktree のスペースに `リポジトリ/ブランチ`、bare ルートのスペースに `リポジトリ` の名前を付ける (ツリーの中ではブランチだけ表示)。親の行の右端のボタンでリポジトリごとに畳める。ラベルジャンプのラベルも描き、`gwt-spaces.fold:<マシン名>` でマシンを開閉する。ブランチの GitHub の PR (番号。緑: open・灰: draft・紫: merged・赤: closed) と CI (✓ ✗ ●) を行の右に出し、クリックでブラウザに開く。PR の無いブランチは Actions の最新の実行を出す。`gh` が要る (リモートのマシンではログインシェルの PATH から探す) | herdr のサイドバー |
 | `mods/agent-goto/` | エージェントとペーンの端末を探して移る (`LEADER s`)。TUI の Go to と同じく、開いた直後は `j`/`k` で行、`←`/`→` でスペース、`a`/`b`/`w`/`i`/`d` で状態 (すべて・blocked・working・idle・done) を絞り込み、`/` で文字の検索 (名前・スペース・タブ・フォルダ・状態の言葉) に入る | herdr の Go to (`prefix+g`) |
@@ -58,7 +56,7 @@ hc machine ls
 
 ## 本家の更新を取り込む
 
-同梱 mod は起動のたびに herdr-app の版に戻るが、複製 (`wez-tabs`・`wez-pane`・`wez-agents`・`gwt-spaces`・`gwt-worktree`) と `os-toast` は更新されない。そのままでも動き続けるので、取り込むのは本家の新しい機能が欲しいときか、API が変わって壊れたときだけでよい。
+同梱 mod は起動のたびに herdr-app の版に戻るが、複製 (`wez-tabs`・`wez-pane`・`wez-agents`・`gwt-spaces`・`gwt-worktree`) は更新されない。そのままでも動き続けるので、取り込むのは本家の新しい機能が欲しいときか、API が変わって壊れたときだけでよい。
 
 1. 本家が何を変えたかを見る (dotfiles の `herdr-app/` で): `git diff --no-index upstream/0.1.18/tabs/main.js ~/.config/herdr-app/mods/tabs/main.js` (Windows のフォルダは `/mnt/c/Users/<ユーザー>/.config/herdr-app/mods/`)
 2. 小さな変更なら、複製に手で当てる。大きく書き換わっていたら、`herdr-app do mod.clone '{"name":"tabs","as":"tabs-new"}'` で複製し直し、複製の冒頭の「同梱版からの変更」を当て直してから元の名前に差し替える
@@ -162,5 +160,4 @@ keys.json の連続キー (`"ctrl-space s"`) を使わないのは、GPUI が待
 - [ ] フォントの大きさ: WezTerm の 13 はポイント、herdr-app はピクセルなので 17 にした
 - [x] 背景の透過。アプリの一番外側はテーマの `background` で塗られるため、レイアウトの `colors` で `background` と `canvas` を透明にしている。透け具合はペーンの `background` の不透明度で決める
 - [ ] ペーンの暗さ (`veil` 0.6)
-- [ ] エージェントが blocked になったとき Windows の通知が出る (Windows PowerShell 5.1 を使う)
 - [ ] タブバーを下に移したので、ウィンドウはタブバーをドラッグして動かす。mac では左上の信号ボタンがペーンに重なるかもしれない

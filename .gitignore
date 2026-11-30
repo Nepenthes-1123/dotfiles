@@ -122,8 +122,6 @@ wezterm/.wezterm/assets/
 !herdr-app/mods/wez-status/main.js
 !herdr-app/mods/wez-status/mod.json
 !herdr-app/mods/wez-status/leader.json
-!herdr-app/mods/os-toast/main.js
-!herdr-app/mods/os-toast/mod.json
 !herdr-app/mods/sd-anim/main.js
 !herdr-app/mods/sd-anim/mod.json
 !herdr-app/mods/gwt-worktree/main.js
@@ -151,8 +149,6 @@ wezterm/.wezterm/assets/
 !herdr-app/upstream/0.1.18/pane/mod.json
 !herdr-app/upstream/0.1.18/agents/main.js
 !herdr-app/upstream/0.1.18/agents/mod.json
-!herdr-app/upstream/0.1.18/toast/main.js
-!herdr-app/upstream/0.1.18/toast/mod.json
 
 # starship セッティング
 !starship/starship.toml
