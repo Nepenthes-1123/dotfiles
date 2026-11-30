@@ -64,7 +64,9 @@ function toggleSidebar() {
 }
 
 // keys.json と同じ書き方の動作 ("name"・"name:値"・{ command, args }) を run() の形にする。
-// "name:値" の値は、keys.json と同じくそのコマンドの最初の引数に入る
+// "name:値" の値は、keys.json と同じくそのコマンドの最初の引数に入る。
+// 文字列のまま渡すと space.select:1 の index が "1" になり、"no such space" で失敗するため、
+// JSON として読める値 (数値など) はその型で渡す
 function parseAction(action) {
   if (action && typeof action === "object") return { name: String(action.command), args: action.args ?? {} };
   const text = String(action);
@@ -72,7 +74,15 @@ function parseAction(action) {
   if (at < 0) return { name: text, args: {} };
   const name = text.slice(0, at);
   const first = commands().find((c) => c.name === name)?.args[0]?.name;
-  return { name, args: first ? { [first]: text.slice(at + 1) } : {} };
+  return { name, args: first ? { [first]: parseValue(text.slice(at + 1)) } : {} };
+}
+
+function parseValue(raw) {
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return raw;
+  }
 }
 
 function clock() {
