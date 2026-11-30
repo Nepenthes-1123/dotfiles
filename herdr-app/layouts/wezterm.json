@@ -145,7 +145,7 @@
                     "position": "top",
                     "reveal": "always"
                   },
-                  "veil": 0.6
+                  "veil": 0.1
                 }
               }
             },
