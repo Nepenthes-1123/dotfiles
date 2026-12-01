@@ -347,7 +347,7 @@ export default class WezStatus extends View {
     const pane = panes().find((p) => p.focused);
     const space = spaces().find((s) => s.active);
     if (!space) return;
-    const size = action === "new" ? { width: 460, height: 280 } : { width: 560, height: 480 };
+    const size = action === "new" ? { width: 560, height: 500 } : { width: 560, height: 480 };
     openOverlay({ mod: "gwt-worktree", kind: "dialog", ...size, props: { space: space.id, folder: pane?.cwd ?? undefined, action } });
   }
 

@@ -126,6 +126,7 @@ wezterm/.wezterm/assets/
 !herdr-app/mods/sd-anim/mod.json
 !herdr-app/mods/gwt-worktree/main.js
 !herdr-app/mods/gwt-worktree/mod.json
+!herdr-app/mods/gwt-worktree/folders.json
 !herdr-app/mods/gwt-spaces/main.js
 !herdr-app/mods/gwt-spaces/mod.json
 !herdr-app/mods/wez-tabs/main.js
