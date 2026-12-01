@@ -99,6 +99,7 @@ herdr-app 自体がマルチプレクサなので、`herdr.lua` の「herdr の�
 | `LEADER $` | ワークスペース名の変更 | `space.rename` |
 | `LEADER n` / `o` / `x` | herdr のワークツリー作成 / 開く / 削除 | `gwt-worktree` のダイアログ。`n` は Tab で branch・from・folder の欄を移る。from は打つとブランチの一覧が絞られ、↑↓ で選んだ行が元になる。folder は ↑↓ で候補を入れる。bare ルートから `x` を押すと、消す worktree を一覧から選ぶ |
 | `LEADER f` | (無し) | `wez-status.jump` (今のタブのペーン・今のスペースのタブ・スペース・エージェントに `a`/`s`/`d`… のラベルを出し、打ったラベルの先へ移る。リモートのマシンがあるときは、Spaces のマシンの見出し (開閉) と新しいスペースのボタンにも出す。Backspace で 1 文字戻し、Esc で抜ける) |
+| `LEADER p` | ペインの入れ替え (WezTerm の `PaneSelect` の `SwapWithActive`) | `wez-status.swap` (今のタブのほかのペーンに `a`/`s`/`d`… のラベルを出し、打ったペーンと今のペーンを入れ替える。右下は `SWAP` になり、Esc で抜ける) |
 | `LEADER e` | herdr のサイドバー | `wez-status.sidebar` (消さずに細いレールと元の幅で切り替える。herdr の compact 表示) |
 | `LEADER d` | herdr のデタッチ | `wez-status.detach`。macOS では `app.quit` (ウィンドウを閉じてもアプリが残るため)、それ以外では `window.close`。どちらも端末は herdr-core で動き続ける |
 | `LEADER T` | herdr の外のシェル | `space.new` をこのマシン (Windows 側) に作る |
@@ -147,6 +148,7 @@ keys.json の連続キー (`"ctrl-space s"`) を使わないのは、GPUI が待
 
 - [ ] `ctrl-space` で右下が `LEADER` になり、続けて `s` `r` `e` などが効く。2 秒で抜け、nvim などに余計な Ctrl+Space が届かない
 - [ ] `LEADER f` でペーン・タブ・Spaces・Agents にラベルが出て、打つとそこへ移る。Esc やクリックで抜けるとラベルが消える
+- [ ] `LEADER p` で今のペーン以外にラベルが出て、打ったペーンと入れ替わる。入れ替えた後もフォーカスが元のペーン (動いた方) に残る
 - [ ] `ctrl-shift-x` のコピーモードで、動かすとカーソル (1 文字の選択) が動き、`v` で範囲を選んで `y` でコピーできる。抜けると選択が消える
 - [ ] `ctrl-9` で最後のタブに移る
 - [ ] nvim で `.md` を開いたペーンで `LEADER m` を押すと、そのファイルが先頭 (nvim) で選ばれている

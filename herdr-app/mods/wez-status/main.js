@@ -13,6 +13,8 @@
 //   wez-status.jump             ラベルジャンプ。今のタブのペイン・今のスペースのタブ・スペース・エージェントに
 //                               ラベルを出し、打ったラベルの先へ移る。マシンの開閉と新しいスペースもラベルで選べる。ラベルは wez-pane・wez-tabs・gwt-spaces・
 //                               wez-agents が shared("jump") を見て描く
+//   wez-status.swap             今のタブのほかのペーンにラベルを出し、打ったラベルのペーンと今のペーンを入れ替える
+//                               (WezTerm の PaneSelect の SwapWithActive)。ラベルは jump と同じく wez-pane が描く
 //   wez-status.popup {argv}     argv を選択中のペーンのフォルダで起動し、画面の上に重ねて開く (herdr の type = "popup")。
 //                               終わると閉じる。leader.json から引数付きで呼ぶ
 // リサイズモード中は h/j/k/l・矢印でペーンの境界を動かし、Esc・Enter・Ctrl+C で抜ける。
@@ -30,11 +32,11 @@ import { run, openOverlay, closeOverlay, spaces, panes, agents, machines, focuse
 // colors.lua の配色
 const FADE = ["#8a3375", "#9f377e", "#b33c86", "#c54390", "#d64b9f", "#e55ea8", "#f071b5"];
 const TEXT = "#fee6ee";
-const MODE = { NORMAL: "#cbb6ff", RESIZE: "#f59574", LEADER: "#f59574", JUMP: "#f59574", COPY: "#f41d99" };
+const MODE = { NORMAL: "#cbb6ff", RESIZE: "#f59574", LEADER: "#f59574", JUMP: "#f59574", SWAP: "#f59574", COPY: "#f41d99" };
 // 左手のホームポジションから順に割り振る
 const JUMP_KEYS = "asdfghjklqwertyuiopzxcvbnm";
 // キーボードをこの mod に取るコマンド
-const MODES = new Set(["wez-status.jump", "wez-status.resize", "wez-status.copy"]);
+const MODES = new Set(["wez-status.jump", "wez-status.swap", "wez-status.resize", "wez-status.copy"]);
 // コピーモードのキーと、terminal.adjust_selection の向き
 const COPY_MOVES = { h: "left", left: "left", l: "right", right: "right", k: "up", up: "up", j: "down", down: "down", 0: "line_start", home: "line_start", $: "line_end", end: "line_end", pageup: "page_up", pagedown: "page_down" };
 const STEP = 20; // px。WezTerm の AdjustPaneSize 1 セルの代わり
@@ -153,6 +155,8 @@ export default class WezStatus extends View {
       if (tabs.length) run("tab.select", { id: tabs[tabs.length - 1].id });
     } else if (name === "jump") {
       this.jump();
+    } else if (name === "swap") {
+      this.swap();
     } else if (name === "sidebar") {
       toggleSidebar();
     } else if (name === "detach") {
@@ -182,6 +186,15 @@ export default class WezStatus extends View {
       ...this.machineTargets(all),
       ...agents().map((a) => [`agent:${a.address}`, "agent.focus", { terminal: a.address }]),
     ];
+    this.label(targets, "JUMP");
+  }
+
+  swap() {
+    const tab = spaces().find((s) => s.active)?.tabs?.find((t) => t.active);
+    this.label(panes().filter((p) => tab && p.tab === tab.id && !p.focused).map((p) => [`pane:${p.pane}`, "pane.swap", { target: p.pane }]), "SWAP");
+  }
+
+  label(targets, mode) {
     if (targets.length === 0) return;
     // 1 文字と 2 文字を混ぜると、1 文字のラベルが 2 文字のラベルの打ち始めと区別できないため長さをそろえる
     const n = JUMP_KEYS.length;
@@ -189,7 +202,7 @@ export default class WezStatus extends View {
     this.jumps = new Map(targets.map(([, command, args], i) => [name(i), [command, args]]));
     this.typed = "";
     setShared("jump", { labels: Object.fromEntries(targets.map(([key], i) => [key, name(i)])), typed: "" });
-    this.enter("JUMP");
+    this.enter(mode);
   }
 
   // gwt-spaces はリモートのマシンがあるときだけ、マシンごとの見出し (開閉) と新しいスペースのボタンを出す
@@ -425,7 +438,7 @@ export default class WezStatus extends View {
   key(e, cx) {
     if (this.mode === "LEADER") {
       this.leaderKey(e, cx);
-    } else if (this.mode === "JUMP") {
+    } else if (this.mode === "JUMP" || this.mode === "SWAP") {
       this.jumpKey(e);
     } else if (this.mode === "COPY") {
       if (!this.copyKey(e, cx)) return;

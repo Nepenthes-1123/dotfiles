@@ -23,6 +23,7 @@
     "d": "wez-status.detach",
     "e": "wez-status.sidebar",
     "f": "wez-status.jump",
+    "p": "wez-status.swap",
     "shift-t": { "command": "space.new", "args": { "machine": "" } },
     "ctrl-k": "space.prev",
     "ctrl-j": "space.next",
