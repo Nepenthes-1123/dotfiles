@@ -47,7 +47,7 @@ hc machine ls
 | `mods/wez-tabs/` | 下のタブバー。同梱の `tabs` mod の複製で、最小化・最大化・閉じるのボタンを描かない (`Alt+F4`・`Win+↑`/`↓`・タブバーのダブルクリックで代わりになる)。ズーム中のタブには Nerd Font の虫眼鏡を出す。ラベルジャンプのラベルも描く | `window_decorations = "RESIZE"` |
 | `mods/wez-pane/` | ペーンのヘッダー。同梱の `pane` mod の複製で、ラベルジャンプのラベルを描く | (新規) |
 | `mods/wez-agents/` | サイドバーのエージェント一覧。同梱の `agents` mod の複製で、ラベルジャンプのラベルを描く | (新規) |
-| `mods/gwt-worktree/` | worktree の作成・開く・削除のダイアログ。同梱の `worktree` mod の複製で、gwt-init の構成 (`<project>/.git` が実体の bare) では `<project>/<ブランチ名>` に作り、bare ルートのスペースからも操作できる。作成のときは元にするブランチ (`from`。空なら今の HEAD) と置き場所 (`folder`。空なら上の既定) を指定でき、置き場所の候補は `folders.json` の `folders` に書く (`~/` と `{repo}` が使える)。削除のときに `b` でマージ済みのブランチも消せる | herdr の `[worktrees]`、`gwt-init` |
+| `mods/gwt-worktree/` | worktree の作成・開く・削除のダイアログ。同梱の `worktree` mod の複製で、gwt-init の構成 (`<project>/.git` が実体の bare) では `<project>/<ブランチ名>` に作り、bare ルートのスペースからも操作できる。作成のときは元にするブランチ (`from`。一覧から選ぶ。最初は今のブランチ) と置き場所 (`folder`。空なら上の既定で、作られるパスが薄く出る) を指定でき、置き場所の候補は `folders.json` の `folders` に書く (`~/` と `{repo}` が使える)。削除のときに `b` でマージ済みのブランチも消せる | herdr の `[worktrees]`、`gwt-init` |
 | `mods/gwt-spaces/` | サイドバーのスペース一覧。同梱の `spaces` mod の複製で、bare ルートのスペースを親にして worktree をツリーで並べ、worktree のスペースに `リポジトリ/ブランチ`、bare ルートのスペースに `リポジトリ` の名前を付ける (ツリーの中ではブランチだけ表示)。親の行の右端のボタンでリポジトリごとに畳める。ラベルジャンプのラベルも描き、`gwt-spaces.fold:<マシン名>` でマシンを開閉する。ブランチの GitHub の PR (番号。緑: open・灰: draft・紫: merged・赤: closed) と CI (✓ ✗ ●) を行の右に出し、クリックでブラウザに開く。PR の無いブランチは Actions の最新の実行を出す。`gh` が要る (リモートのマシンではログインシェルの PATH から探す) | herdr のサイドバー |
 | `mods/agent-goto/` | エージェントとペーンの端末を探して移る (`LEADER s`)。TUI の Go to と同じく、開いた直後は `j`/`k` で行、`←`/`→` でスペース、`a`/`b`/`w`/`i`/`d` で状態 (すべて・blocked・working・idle・done) を絞り込み、`/` で文字の検索 (名前・スペース・タブ・フォルダ・状態の言葉) に入る | herdr の Go to (`prefix+g`) |
 | `mods/md-view/` | Markdown を右のペーンに整形して出す (`LEADER m`)。今のペーンのフォルダ (git の中は無視したものを除く) と、そのマシンの Obsidian の vault (nvim の obsidian.nvim と同じく `OBSIDIAN_VAULT_PATH`、無ければ `~/Documents/slip-box`。ログインシェルで読むので `.zprofile` などに書く) の `.md` から選ぶ。今のペーンの nvim で開いている `.md` は、今のバッファ (nvim)、ほかのバッファ (nvim buf) の順に一覧の先頭に出る (WSL などのマシンのみ。手元の Windows の nvim は見ない)。保存すると読み直し、相対リンクの `.md` と `[[ノート名]]` は同じペーンで辿り (`‹` `›` で戻る・進む)、http はブラウザで開く。front matter はコードとして、`> [!NOTE]` などの callout は絵文字と太字の見出しにして出す | (新規) |
@@ -97,7 +97,7 @@ herdr-app 自体がマルチプレクサなので、`herdr.lua` の「herdr の�
 | `LEADER t` | herdr セッション選択 | `mod.open:picker` (スペースとタブの絞り込み) |
 | `LEADER S` | ワークスペース作成 | `space.new` |
 | `LEADER $` | ワークスペース名の変更 | `space.rename` |
-| `LEADER n` / `o` / `x` | herdr のワークツリー作成 / 開く / 削除 | `gwt-worktree` のダイアログ。`n` は Tab で branch・from・folder の欄を移り、from と folder では ↑↓ で候補を入れる。bare ルートから `x` を押すと、消す worktree を一覧から選ぶ |
+| `LEADER n` / `o` / `x` | herdr のワークツリー作成 / 開く / 削除 | `gwt-worktree` のダイアログ。`n` は Tab で branch・from・folder の欄を移る。from は打つとブランチの一覧が絞られ、↑↓ で選んだ行が元になる。folder は ↑↓ で候補を入れる。bare ルートから `x` を押すと、消す worktree を一覧から選ぶ |
 | `LEADER f` | (無し) | `wez-status.jump` (今のタブのペーン・今のスペースのタブ・スペース・エージェントに `a`/`s`/`d`… のラベルを出し、打ったラベルの先へ移る。リモートのマシンがあるときは、Spaces のマシンの見出し (開閉) と新しいスペースのボタンにも出す。Backspace で 1 文字戻し、Esc で抜ける) |
 | `LEADER e` | herdr のサイドバー | `wez-status.sidebar` (消さずに細いレールと元の幅で切り替える。herdr の compact 表示) |
 | `LEADER d` | herdr のデタッチ | `wez-status.detach`。macOS では `app.quit` (ウィンドウを閉じてもアプリが残るため)、それ以外では `window.close`。どちらも端末は herdr-core で動き続ける |
@@ -157,7 +157,7 @@ keys.json の連続キー (`"ctrl-space s"`) を使わないのは、GPUI が待
 - [ ] `¥` キーで `\` が入る (JIS 配列で herdr-app が `¥` をどう受け取るか未確認。不要なら `keys.json` から消す)
 - [ ] bare ルートのスペース (例: `~/WorkSpace/gtodo-md`) の下に worktree のスペースがツリーで並び、`gtodo-md/main` などの名前が付く
 - [ ] bare ルートから `LEADER n` で `<project>/<ブランチ名>` に作れ、`LEADER x` で一覧から選んで消せる。`b` でブランチも消せる
-- [ ] `LEADER n` で Tab が欄を移り (入力欄が Tab を取らない)、from で ↑↓ を押すとブランチの候補が入る。folder で ↑↓ を押すと `folders.json` の候補が入り、下の `→` に作られる場所が出る
+- [ ] `LEADER n` で Tab が欄を移り (入力欄が Tab を取らない)、from では一覧が出て、打つと絞られ、↑↓ で選んだブランチが `from:` に出る。folder は空のとき作られるパスが薄く出て、↑↓ で `folders.json` の候補が入る
 - [x] フォントの大きさ: WezTerm の 13 はポイント、herdr-app はピクセル。実機で見て 14 にした。太さは透過の背景で細く見えるので 500 (Medium)
 - [x] 背景の透過。アプリの一番外側はテーマの `background` で塗られるため、レイアウトの `colors` で `background` と `canvas` を透明にしている。透け具合はペーンの `background` の不透明度で決める
 - [x] ペーンの暗さ (`veil` 0.1)。macOS では重ねた半透明の不透明度が足し算されるため (herdr-app の PR #1008)、0.6 では非アクティブのペーンが透けなくなった
