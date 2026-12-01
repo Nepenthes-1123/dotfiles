@@ -48,7 +48,7 @@ hc machine ls
 | `mods/wez-pane/` | ペーンのヘッダー。同梱の `pane` mod の複製で、ラベルジャンプのラベルを描く | (新規) |
 | `mods/wez-agents/` | サイドバーのエージェント一覧。同梱の `agents` mod の複製で、ラベルジャンプのラベルを描く | (新規) |
 | `mods/gwt-worktree/` | worktree の作成・開く・削除のダイアログ。同梱の `worktree` mod の複製で、gwt-init の構成 (`<project>/.git` が実体の bare) では `<project>/<ブランチ名>` に作り、bare ルートのスペースからも操作できる。作成のときは元にするブランチ (`from`。一覧から選ぶ。最初は今のブランチ) と置き場所 (`folder`。空なら上の既定で、作られるパスが薄く出る) を指定でき、置き場所の候補は `folders.json` の `folders` に書く (`~/` と `{repo}` が使える)。削除のときに `b` でマージ済みのブランチも消せる | herdr の `[worktrees]`、`gwt-init` |
-| `mods/gwt-spaces/` | サイドバーのスペース一覧。同梱の `spaces` mod の複製で、bare ルートのスペースを親にして worktree をツリーで並べ、worktree のスペースに `リポジトリ/ブランチ`、bare ルートのスペースに `リポジトリ` の名前を付ける (ツリーの中ではブランチだけ表示)。親の行の右端のボタンでリポジトリごとに畳める。ラベルジャンプのラベルも描き、`gwt-spaces.fold:<マシン名>` でマシンを開閉する。ブランチの GitHub の PR (番号。緑: open・灰: draft・紫: merged・赤: closed) と CI (✓ ✗ ●) を行の右に出し、クリックでブラウザに開く。PR の無いブランチは Actions の最新の実行を出す。`gh` が要る (リモートのマシンではログインシェルの PATH から探す) | herdr のサイドバー |
+| `mods/gwt-spaces/` | サイドバーのスペース一覧。同梱の `spaces` mod の複製で、bare ルートのスペースを親にして worktree をツリーで並べ、worktree のスペースに `リポジトリ/ブランチ`、bare ルートのスペースに `リポジトリ` の名前を付ける (ツリーの中ではブランチだけ表示)。親の行の右端のボタンでリポジトリごとに畳める。ラベルジャンプのラベルも描き、`gwt-spaces.fold:<マシン名>` でマシンを開閉する。ブランチの GitHub の PR (番号。緑: open・灰: draft・紫: merged・赤: closed) と CI (✓ ✗ ●) を行の右に出し、クリックでブラウザに開く。PR の無いブランチは Actions の最新の実行を出す。`gh` が要る (リモートのマシンではログインシェルの PATH から探す)。行にマウスを載せると出る 📌 でスペースをピンし、一番上の「Pinned」にまとめる (agents のピンと同じ。LEADER 1〜9 の番号もピンが先になる)。bare ルートをピンすると worktree もツリーのまま一緒に移り、worktree だけピンするとツリーから抜けて上に出る。ピンは herdr-app の `shared` に残す (agents と違い herdr-core には残らない) | herdr のサイドバー |
 | `mods/agent-goto/` | エージェントとペーンの端末を探して移る (`LEADER s`)。TUI の Go to と同じく、開いた直後は `j`/`k` で行、`←`/`→` でスペース、`a`/`b`/`w`/`i`/`d` で状態 (すべて・blocked・working・idle・done) を絞り込み、`/` で文字の検索 (名前・スペース・タブ・フォルダ・状態の言葉) に入る | herdr の Go to (`prefix+g`) |
 | `mods/md-view/` | Markdown を右のペーンに整形して出す (`LEADER m`)。今のペーンのフォルダ (git の中は無視したものを除く) と、そのマシンの Obsidian の vault (nvim の obsidian.nvim と同じく `OBSIDIAN_VAULT_PATH`、無ければ `~/Documents/slip-box`。ログインシェルで読むので `.zprofile` などに書く) の `.md` から選ぶ。今のペーンの nvim で開いている `.md` は、今のバッファ (nvim)、ほかのバッファ (nvim buf) の順に一覧の先頭に出る (WSL などのマシンのみ。手元の Windows の nvim は見ない)。保存すると読み直し、相対リンクの `.md` と `[[ノート名]]` は同じペーンで辿り (`‹` `›` で戻る・進む)、http はブラウザで開く。front matter はコードとして、`> [!NOTE]` などの callout は絵文字と太字の見出しにして出す | (新規) |
 | `mods/sd-anim/` | 透過アニメーション。レイアウトのサイドバー下部のブロックに置く (`ctrl-shift-alt-b` の `layout.toggle:sd-anim` で表示を切り替え、レールに畳んでいる間は描かない) | `background.lua` の 3 層目 |
@@ -149,6 +149,7 @@ keys.json の連続キー (`"ctrl-space s"`) を使わないのは、GPUI が待
 - [ ] `ctrl-space` で右下が `LEADER` になり、続けて `s` `r` `e` などが効く。2 秒で抜け、nvim などに余計な Ctrl+Space が届かない
 - [ ] `LEADER f` でペーン・タブ・Spaces・Agents にラベルが出て、打つとそこへ移る。Esc やクリックで抜けるとラベルが消える
 - [ ] `LEADER p` で今のペーン以外にラベルが出て、打ったペーンと入れ替わる。入れ替えた後もフォーカスが元のペーン (動いた方) に残る
+- [ ] Spaces の行にマウスを載せると 📌 が出て、押すと「Pinned」に移る。bare ルートは worktree ごと移り、もう一度押すと元の場所に戻る。再起動してもピンが残る
 - [ ] `ctrl-shift-x` のコピーモードで、動かすとカーソル (1 文字の選択) が動き、`v` で範囲を選んで `y` でコピーできる。抜けると選択が消える
 - [ ] `ctrl-9` で最後のタブに移る
 - [ ] nvim で `.md` を開いたペーンで `LEADER m` を押すと、そのファイルが先頭 (nvim) で選ばれている

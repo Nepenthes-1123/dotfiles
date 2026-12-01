@@ -13,6 +13,8 @@
 //   - LEADER f のラベルジャンプのラベルを、行・マシンの見出し・新しいスペースのボタンに描く
 //   - `gwt-spaces.fold:<マシン名>` (この端末は空) でマシンを開閉する (LEADER f から使う)
 //   - ブランチの GitHub の PR (番号と状態) と CI の結果を、行の右に出す。クリックでブラウザに開く
+//   - 行の 📌 ボタンでスペースをピンし、一番上の「Pinned」にまとめる (agents のピンと同じ)。bare ルートを
+//     ピンすると、その worktree もツリーのまま一緒に上へ移る
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, ScrollHandle } from "gpui-base";
@@ -119,6 +121,23 @@ export function glyph(status) {
 
 export function tone(t, status) {
   return t[status] ?? t.unknown;
+}
+
+function pinFirst(rows, pins) {
+  const groups = [];
+  for (const r of rows) (r.tree && groups.length ? groups.at(-1).push(r) : groups.push([r]));
+  const top = [], rest = [];
+  for (const group of groups) {
+    if (pins.has(group[0].w.id)) {
+      top.push(...group.map((r) => ({ ...r, pinned: true })));
+      continue;
+    }
+    const kids = group.slice(1);
+    top.push(...kids.filter((k) => pins.has(k.w.id)).map((k) => ({ ...k, tree: null, pinned: true })));
+    const left = kids.filter((k) => !pins.has(k.w.id));
+    rest.push({ ...group[0], kids: group[0].kids ? left.length : 0 }, ...left.map((k, n) => ({ ...k, tree: n === left.length - 1 ? "└─" : "├─" })));
+  }
+  return [...top, ...rest];
 }
 
 export default class Spaces extends View {
@@ -490,35 +509,44 @@ export default class Spaces extends View {
     }
     // Simulate the batch so later indexes include earlier moves. An attempted
     // write can lose a sync conflict: allow the echo to settle before retrying.
+    const sorted = pinFirst(out, new Set(shared("space.pins") ?? []));
     const order = sp.map(w => w.id);
-    const target = out.map(r => r.w.id);
+    const target = sorted.map(r => r.w.id);
     const key = JSON.stringify([order, target, machines()]);
     if (order.every((id, i) => id === target[i])) {
       this.ordering = null;
     } else if (this.ordering?.key !== key || this.orderingDue(Date.now())) {
       const moved = new Set();
       this.ordering = { key, at: Date.now(), machines: [] };
-      for (let i = 0; i < out.length; i++) {
-        const from = order.indexOf(out[i].w.id);
+      for (let i = 0; i < sorted.length; i++) {
+        const from = order.indexOf(sorted[i].w.id);
         if (from === i) continue;
-        run("space.move", { id: out[i].w.id, index: i + 1 });
-        moved.add(out[i].w.machine ?? null);
+        run("space.move", { id: sorted[i].w.id, index: i + 1 });
+        moved.add(sorted[i].w.machine ?? null);
         order.splice(i, 0, order.splice(from, 1)[0]);
       }
       this.ordering.machines = [...moved];
     }
-    return out.filter(r => this.shown.has(r.w.id));
+    return sorted.filter(r => this.shown.has(r.w.id));
   }
 
   // The rows, under a header per machine once one isn't this computer.
   grouped(t, collapsed) {
     // 畳むのは一覧の見た目だけ (並び順は ordered() が全部で決める)。細いレールでは開くボタンが無いので畳まない
-    const rows = this.ordered().filter((r) => collapsed || !r.tree || r.w.active || !this.reposFolded.has(r.g.repo));
+    const all = this.ordered().filter((r) => collapsed || !r.tree || r.w.active || !this.reposFolded.has(r.g.repo));
     const draw = (r) => (collapsed ? this.compact(r, t) : this.row(r, t));
+    const pinned = all.filter((r) => r.pinned);
+    const rows = all.filter((r) => !r.pinned);
+    const top = [
+      ...(pinned.length && !collapsed ? [h_flex().id("pinned").px(8).pt(8).h(30).flex_none().items_center().text_size(11).font_medium().text_color(t.dim).child("Pinned")] : []),
+      ...pinned.map(draw),
+    ];
     // Where the active space's row lands among the children this returns: the list scrolls by its direct
     // children, and machine headers, login notes and loading rows count too.
     this.activeAt = -1;
-    let before = 0;
+    const pinnedAt = pinned.findIndex((r) => r.w.active);
+    if (pinnedAt >= 0) this.activeAt = top.length - pinned.length + pinnedAt;
+    let before = top.length;
     const remote = [...new Set([...rows.map(r => r.w.machine).filter(Boolean), ...this.machines.map(m => m.name), ...Object.keys(this.reconnecting)])].sort();
     const loading = m => {
       const layout = machines().find(k => k.name === m)?.layout;
@@ -527,13 +555,16 @@ export default class Spaces extends View {
     };
     const loadingRow = m => h_flex().id(`machine-loading-${m ?? "local"}`).h(28).flex_none().px(collapsed ? 0 : 8).items_center().when(collapsed, el => el.justify_center()).text_size(12).text_color(t.dim).child(collapsed ? "…" : "Loading…");
     if (!remote.length) {
-      if (loading(null) && !rows.length) return [loadingRow(null)];
-      this.activeAt = rows.findIndex(r => r.w.active);
-      return rows.map(draw);
+      if (loading(null) && !all.length) return [loadingRow(null)];
+      const at = rows.findIndex(r => r.w.active);
+      if (at >= 0) this.activeAt = before + at;
+      return [...top, ...rows.map(draw)];
     }
     const machineNames = [null, ...remote];
-    return machineNames.flatMap((m) => {
+    return [...top, ...machineNames.flatMap((m) => {
       const mine = rows.filter((r) => (r.w.machine ?? null) === m);
+      // ピンして上に出したスペースしか無いマシンに、空のときの「New space there」は出さない
+      const none = !all.some((r) => (r.w.machine ?? null) === m);
       const repair = this.reconnecting[m];
       const machine = this.machines.find(k => k.name === m) ?? repair?.machine;
       const connected = !m || machine?.state === "connected";
@@ -543,7 +574,7 @@ export default class Spaces extends View {
       const icon = svg(`mods/workspace-chrome/${m ? "server" : "monitor"}.svg`).size(13).flex_none();
       const badge = div().absolute().right(-3).bottom(-2).size(6).rounded(3).border_1().border_color(t.chrome).bg(connected ? t.ansi2 : t.dim);
       // 新しいスペースのラベルは、空のマシンの「New space there」の行が出ていればそこ、無ければ見出しの + に描く
-      const emptyShown = !folded && !mine.length && !loading(m) && !(!collapsed && rebuilt);
+      const emptyShown = !folded && none && !loading(m) && !(!collapsed && rebuilt);
       const head = h_flex().id(`machine-${m ?? "local"}`).relative().h(26).flex_none().px(collapsed ? 0 : 8).gap(7).items_center().text_size(11).text_color(t.dim)
         .when(collapsed, el => el.mt(4).w(RAIL_CELL).justify_center().rounded(6).tooltip(login ? `${m} needs a login: run ${login}. Click for Copy.` : m ? `${m} · ${connected ? "connected" : (machine?.state ?? "asleep").replace(/_/g, " ")}` : "This computer"))
         .cursor_pointer().hover(s => s.bg(t.hover))
@@ -590,12 +621,39 @@ export default class Spaces extends View {
             .text_size(11).text_color(t.foreground).bg(t.raised).cursor_pointer().hover(s => s.bg(t.hover))
             .on_click((_e, cx) => { cx.stop_propagation(); cx.write_to_clipboard(login); this.copiedLogin = login; cx.notify(); })
             .child(this.copiedLogin === login ? "Copied" : "Copy")))] : [];
-      const items = [cell(head), ...guidance, ...(folded ? [] : mine.length ? mine.map(draw) : [loading(m) ? loadingRow(m) : cell(empty)])];
+      const items = [cell(head), ...guidance, ...(folded ? [] : mine.length ? mine.map(draw) : none ? [loading(m) ? loadingRow(m) : cell(empty)] : [])];
       const first = folded ? -1 : mine.findIndex(r => r.w.active);
       if (first >= 0) this.activeAt = before + 1 + guidance.length + first;
       before += items.length;
       return items;
-    });
+    })];
+  }
+
+  // 閉じたスペースの id も消さない。起動直後やマシンにつながる前は spaces() にまだ無く、消すとピンが外れてしまう
+  togglePin(w) {
+    const pins = shared("space.pins") ?? [];
+    setShared("space.pins", pins.includes(w.id) ? pins.filter((id) => id !== w.id) : [...pins, w.id]);
+  }
+
+  pinButton(w, pinned, t) {
+    return div()
+      .id(`pin-${w.id}`)
+      .flex_none()
+      .p(2)
+      .rounded(4)
+      .text_color(t.dim)
+      .cursor_pointer()
+      .hover((s) => s.bg(t.hover).text_color(t.foreground))
+      .tooltip(pinned ? "Unpin" : "Pin to the top")
+      .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
+      .on_click((_e, cx) => {
+        cx.stop_propagation();
+        this.togglePin(w);
+        // 行がポインタの下から動き、ホバーが外れた知らせは来ない
+        this.hovered = null;
+        cx.notify();
+      })
+      .child(svg(`mods/workspace-chrome/${pinned ? "pin-off" : "pin"}.svg`).size(13));
   }
 
   // Only what's unusual, after the name: "herdr \u00b7 spike \u21912 \u21931". The repo or
@@ -662,7 +720,7 @@ export default class Spaces extends View {
       .child(svg(`mods/workspace-chrome/chevron-${folded ? "right" : "down"}.svg`).size(11).flex_none());
   }
 
-  row({ w, i, g, tree, kids }, t) {
+  row({ w, i, g, tree, kids, pinned }, t) {
     const on = w.active;
     const name = tree && g && w.name.startsWith(`${g.name}/`) ? w.name.slice(g.name.length + 1) : w.name;
     const fromIndex = this.pressed === null ? -1 : spaces().findIndex(s => s.id === this.pressed);
@@ -709,6 +767,11 @@ export default class Spaces extends View {
         cx.notify();
       })
       .on_mouse_down("right", () => this.menu(w))
+      .on_hover((on, cx) => {
+        if (on) this.hovered = w.id;
+        else if (this.hovered === w.id) this.hovered = null;
+        cx.notify();
+      })
       .child(
         h_flex()
           .gap(9)
@@ -717,7 +780,8 @@ export default class Spaces extends View {
           .when(!tree, el => el.child(h_flex().size(18).flex_none().rounded(5).bg(fill).items_center().justify_center().text_size(10.5).font_bold().text_color("#ffffff").child(spaceAvatar(w.name))))
           .child(div().flex_initial().min_w(SIDE_MIN).truncate().text_color(t.foreground).child(name))
           .child(g ? this.gitTail(g, tree, name, t) : div().flex_1())
-          .when(kids > 0, (el) => el.child(this.foldButton(w, g.repo, kids, t))),
+          .when(kids > 0, (el) => el.child(this.foldButton(w, g.repo, kids, t)))
+          .when(this.hovered === w.id, (el) => el.child(this.pinButton(w, pinned, t))),
       )
       .children(jumpBadge(`space:${w.id}`));
   }
