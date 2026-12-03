@@ -20,6 +20,7 @@
     "color": "border"
   },
   "theme": { "light": "sakura", "dark": "sakura" },
+  "toast": "sakura-toast",
   "colors": {
     "background": "#1d191b00",
     "canvas": "#251f2200"

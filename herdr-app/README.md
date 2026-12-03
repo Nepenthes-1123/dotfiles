@@ -37,7 +37,7 @@ herdr-app はそれを This computer として使う (`settings.json` の `"wsl"
 | `settings.json` | フォント・行の高さ・テーマ | `.wezterm.lua` |
 | `themes/sakura.json` | Sakura の配色。端末の 16 色と UI の色をそろえた herdr-app だけの色で、WezTerm の Sakura (iTerm2-Color-Schemes) とは違う。決まりは `DESIGN.md` | `color_scheme`、`colors.lua` |
 | `DESIGN.md` | 見た目の決まり (色・形・可憐さの出し方・記号)。mod を書くときに合わせる | (新規) |
-| `layouts/wezterm.json` | 下にタブバーと右ステータス、サイドバーは細いレールで始める、非アクティブペーンを暗く、背景の透過 | `format.lua`、`background.lua` |
+| `layouts/wezterm.json` | 下にタブバーと右ステータス、サイドバーは細いレールで始める、非アクティブペーンを暗く、背景の透過、通知は `sakura-toast` で描く | `format.lua`、`background.lua` |
 | `mods/wez-status/` | 右ステータス (モード表示と時刻)、LEADER モード (`leader.json`)、リサイズモード、デタッチ、ラベルジャンプ (`LEADER f`)、サイドバーの折りたたみ、ワークツリーのダイアログを開く | `status.lua`、`leader`、`key_tables.resize_pane` |
 | `mods/wez-tabs/` | 下のタブバー。同梱の `tabs` mod の複製で、最小化・最大化・閉じるのボタンを描かない (`Alt+F4`・`Win+↑`/`↓`・タブバーのダブルクリックで代わりになる)。ズーム中のタブには Nerd Font の虫眼鏡を出す。タブはピル形で、選んだタブを桜色で色づける。ラベルジャンプのラベルも描く | `window_decorations = "RESIZE"` |
 | `mods/wez-pane/` | ペーンのヘッダー。同梱の `pane` mod の複製で、ラベルジャンプのラベルを描く | (新規) |
@@ -46,12 +46,13 @@ herdr-app はそれを This computer として使う (`settings.json` の `"wsl"
 | `mods/gwt-spaces/` | サイドバーのスペース一覧。同梱の `spaces` mod の複製で、bare ルートのスペースを親にして worktree をツリーで並べ、worktree のスペースに `リポジトリ/ブランチ`、bare ルートのスペースに `リポジトリ` の名前を付ける。cd で別の場所に移ると付け直し、リポジトリの外や普通のリポジトリに出たら herdr の自動の名前に戻す。自分で付けた名前は変えない (ツリーの中ではブランチだけ表示)。親の行の右端のボタンでリポジトリごとに畳める。選んでいる行の頭に花びらの印を出す。ラベルジャンプのラベルも描き、`gwt-spaces.fold:<マシン名>` でマシンを開閉する。ブランチの GitHub の PR (番号。緑: open・灰: draft・紫: merged・赤: closed。同じブランチに PR がいくつもあれば open → draft → merged → closed の順、同じ状態なら新しいものを出す) と CI (✓ ✗ ●) を行の右に出し、クリックでブラウザに開く。PR の無いブランチは Actions の最新の実行を出す。`gh` が要る (リモートのマシンではログインシェルの PATH から探す)。行にマウスを載せると出る 📌 でスペースをピンし、一番上の「Pinned」にまとめる (agents のピンと同じ。LEADER 1〜9 の番号もピンが先になる)。bare ルートをピンすると worktree もツリーのまま一緒に移り、worktree だけピンするとツリーから抜けて上に出る。ピンは herdr-app の `shared` に残す (agents と違い herdr-core には残らない) | herdr のサイドバー |
 | `mods/agent-goto/` | エージェントとペーンの端末を探して移る (`LEADER s`)。TUI の Go to と同じく、開いた直後は `j`/`k` で行、`←`/`→` でスペース、`a`/`b`/`w`/`i`/`d` で状態 (すべて・blocked・working・idle・done) を絞り込み、`/` で文字の検索 (名前・スペース・タブ・フォルダ・状態の言葉) に入る | herdr の Go to (`prefix+g`) |
 | `mods/md-view/` | Markdown を右のペーンに整形して出す (`LEADER m`)。今のペーンのフォルダ (git の中は無視したものを除く) と、そのマシンの Obsidian の vault (nvim の obsidian.nvim と同じく `OBSIDIAN_VAULT_PATH`、無ければ `~/Documents/slip-box`。ログインシェルで読むので `.zprofile` などに書く) の `.md` から選ぶ。今のペーンの nvim で開いている `.md` は、今のバッファ (nvim)、ほかのバッファ (nvim buf) の順に一覧の先頭に出る (WSL などのマシンのみ。手元の Windows の nvim は見ない)。保存すると読み直し、相対リンクの `.md` と `[[ノート名]]` は同じペーンで辿り (`‹` `›` で戻る・進む)、http はブラウザで開く。front matter はコードとして、`> [!NOTE]` などの callout は絵文字と太字の見出しにして出す | (新規) |
+| `mods/sakura-toast/` | 通知。同梱の `toast` mod の複製で、ふわっと現れてふわっと消える。アイコンの無い通知の頭は花にする。`layouts/wezterm.json` の `"toast"` で使う | (新規) |
 | `mods/sd-anim/` | 透過アニメーション。レイアウトのサイドバー下部のブロックに置く (`ctrl-shift-alt-b` の `layout.toggle:sd-anim` で表示を切り替え、レールに畳んでいる間は描かない) | `background.lua` の 3 層目 |
-| `upstream/` | 複製元にした同梱 mod (`0.1.18/<名前>/`) と、herdr-app の `LICENSE` (Apache-2.0)。リンクはしない | (新規) |
+| `upstream/` | 複製元にした同梱 mod (`<版>/<名前>/`) と、herdr-app の `LICENSE` (Apache-2.0)。リンクはしない | (新規) |
 
 ## 本家の更新を取り込む
 
-同梱 mod は起動のたびに herdr-app の版に戻るが、複製 (`wez-tabs`・`wez-pane`・`wez-agents`・`gwt-spaces`・`gwt-worktree`) は更新されない。そのままでも動き続けるので、取り込むのは本家の新しい機能が欲しいときか、API が変わって壊れたときだけでよい。
+同梱 mod は起動のたびに herdr-app の版に戻るが、複製 (`wez-tabs`・`wez-pane`・`wez-agents`・`gwt-spaces`・`gwt-worktree`・`sakura-toast`) は更新されない。そのままでも動き続けるので、取り込むのは本家の新しい機能が欲しいときか、API が変わって壊れたときだけでよい。
 
 1. 本家が何を変えたかを見る (dotfiles の `herdr-app/` で): `git diff --no-index upstream/0.1.18/tabs/main.js ~/.config/herdr-app/mods/tabs/main.js` (Windows のフォルダは `/mnt/c/Users/<ユーザー>/.config/herdr-app/mods/`)
 2. 小さな変更なら、複製に手で当てる。大きく書き換わっていたら、`herdr-app do mod.clone '{"name":"tabs","as":"tabs-new"}'` で複製し直し、複製の冒頭の「同梱版からの変更」を当て直してから元の名前に差し替える
