@@ -13,5 +13,6 @@
   "terminal_scroll_speed": 1,
   "telemetry": false,
   "minimum_contrast": 1,
-  "theme": "sakura"
+  "theme": "sakura",
+  "wsl": "Ubuntu"
 }
