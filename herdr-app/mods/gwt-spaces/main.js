@@ -7,7 +7,8 @@
 // (<project>/.git が実体の bare リポジトリで、worktree は <project>/<ブランチ名>) に合わせたもの。
 // 同梱版からの変更 (本家の更新を取り込むときに見比べる箇所):
 //   - bare ルートのスペースを親として扱い、その worktree のスペースを下にツリーで並べる
-//   - 名前を付けていない worktree のスペースに「リポジトリ/ブランチ」、bare ルートのスペースに「リポジトリ」の名前を付ける
+//   - 名前を付けていない worktree のスペースに「リポジトリ/ブランチ」、bare ルートのスペースに「リポジトリ」の名前を付ける。
+//     cd で移ると付け直し、どちらでもない場所では herdr の自動の名前に戻す
 //   - ツリーの中では、親と重なる「リポジトリ/」を省いて表示する。bare ルートの行にはリポジトリ名を添えない
 //   - 親の行の右端のボタンで、リポジトリごとに worktree を畳める (選択中のスペースは畳んでも出す)
 //   - LEADER f のラベルジャンプのラベルを、行・マシンの見出し・新しいスペースのボタンに描く
@@ -147,7 +148,9 @@ export default class Spaces extends View {
     this.git = {}; // where() -> { name, branch, ahead, behind, repo, linked, bare }, null: not a repo
     this.gh = {}; // repo -> { branches: { <ブランチ>: { pr, state, ci, url } } } または { error }
     this.ghAt = {}; // repo -> gh を最後に呼んだとき
-    this.renamed = new Set(); // 名前を付けたスペース (付け直しを繰り返さない)
+    // スペース -> この mod が付けた名前。今の名前がこれと同じ間は、人が付け直していないとみなして付け直す
+    try { this.given = JSON.parse(localStorage.getItem("spaces.given") ?? "{}") ?? {}; } catch { this.given = {}; }
+    this.asked = {}; // スペース -> 頼んだがまだ反映されていない名前 ("" は自動の名前に戻す)
     this.checked = {}; // where() -> when it was last looked at
     this.unsure = new Set(); // where()s git couldn't answer for (a machine away)
     this.pending = new Set(); // where()s to look at next
@@ -474,6 +477,33 @@ export default class Spaces extends View {
       && this.ordering.machines.every(name => machines().some(m => m.name === name && m.layout === "ready"));
   }
 
+  // フォルダ名 (.main など) のままでは、Agents の一覧や通知でどのリポジトリか分からない。
+  // 人が付けた名前は変えない
+  nameSpaces(sp, ps, list) {
+    const ids = new Set(sp.map((w) => w.id));
+    let changed = false;
+    for (const id of Object.keys(this.given)) {
+      if (this.shown.has(id) && !ids.has(id)) { delete this.given[id]; changed = true; }
+    }
+    for (const r of list) {
+      const id = r.w.id, key = where(r.w, ps);
+      if (this.asked[id] !== undefined && (this.asked[id] === "" ? !r.w.named : r.w.name === this.asked[id])) delete this.asked[id];
+      if (this.asked[id] !== undefined || !(key in this.git) || this.unsure.has(key)) continue;
+      const mine = !r.w.named || r.w.name === this.given[id];
+      if (!mine) continue;
+      // detached の worktree はブランチが決まるまで今の名前のままにする
+      if (r.g?.linked && r.g.branch === "(detached)") continue;
+      const name = r.g?.bare ? r.g.name : r.g?.linked ? `${r.g.name}/${r.g.branch}` : "";
+      if (name ? r.w.name === name : !r.w.named) continue;
+      this.asked[id] = name;
+      if (name) this.given[id] = name;
+      else delete this.given[id];
+      changed = true;
+      run("space.rename", { id, name });
+    }
+    if (changed) localStorage.setItem("spaces.given", JSON.stringify(this.given));
+  }
+
   // Spaces in order, each worktree space moved under its main checkout's.
   ordered() {
     const sp = spaces(), ps = panes();
@@ -482,18 +512,7 @@ export default class Spaces extends View {
     const list = sp.map((w, i) => ({ w, i, g: this.git[where(w, ps)] ?? null }));
     const mains = new Set(list.filter((r) => r.g && !r.g.linked).map((r) => r.g.repo));
     const nested = (r) => r.g?.linked && mains.has(r.g.repo);
-    // フォルダ名 (.main など) のままでは、Agents の一覧や通知でどのリポジトリか分からない。
-    // 自分で付けた名前は変えない
-    for (const r of list) {
-      if (!r.g || this.renamed.has(r.w.id)) continue;
-      // bare ルートにはブランチが無い。「リポジトリ/…」の名前は worktree にいたときに付けたものが残っただけなので付け直す
-      const name = r.g.bare
-        ? (!r.w.named || r.w.name.startsWith(`${r.g.name}/`)) && r.w.name !== r.g.name && r.g.name
-        : r.g.linked && !r.w.named && r.g.branch !== "(detached)" && `${r.g.name}/${r.g.branch}`;
-      if (!name) continue;
-      this.renamed.add(r.w.id);
-      run("space.rename", { id: r.w.id, name });
-    }
+    this.nameSpaces(sp, ps, list);
     const out = [];
     const placed = new Set(); // repos whose worktrees are listed (under the first of its spaces)
     for (const r of list) {
