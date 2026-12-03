@@ -5,6 +5,7 @@
 //     (Alt+F4・Win+↑↓・タブバーのダブルクリックで代わりになる)
 //   - LEADER f のラベルジャンプのラベルを、タブの左端に描く
 //   - ズーム中のタブの印を「 Z」から Nerd Font の虫眼鏡 (WezTerm の 🔍) にする
+//   - ボタンに触れたときの文字色を foreground から accent にする (DESIGN.md のはにかみ)
 
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex, ScrollHandle } from "gpui-base";
@@ -117,7 +118,7 @@ export default class Tabs extends View {
       if (active >= 0) this.scroll.scroll_to_item(active);
     }
     const stop = (_e, cx) => cx.stop_propagation();
-    const button = (id, label, action) => div().id(id).size(26).flex_none().flex().items_center().justify_center().rounded(6).text_color(t.dim).hover(s => s.bg(t.hover).text_color(t.foreground))
+    const button = (id, label, action) => div().id(id).size(26).flex_none().flex().items_center().justify_center().rounded(6).text_color(t.dim).hover(s => s.bg(t.hover).text_color(t.accent))
       .on_mouse_down("left", stop).on_click(action).child(label);
     const item = (c, i) => {
       const lead = panes().find(p => p.tab === c.id && p.program?.agent) ?? panes().find(p => p.tab === c.id);

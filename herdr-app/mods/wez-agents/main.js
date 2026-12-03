@@ -3,6 +3,7 @@
 // herdr-app 0.1.18 の同梱 agents mod (Apache-2.0) を `mod.clone` で複製したもの。
 // 同梱版からの変更 (本家の更新を取り込むときに見比べる箇所):
 //   - LEADER f のラベルジャンプのラベルを、行の左端に描く
+//   - ボタンに触れたときの文字色を foreground から accent にする (DESIGN.md のはにかみ)
 
 import { View, div, image, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
@@ -285,7 +286,7 @@ export default class Agents extends View {
         .text_size(11)
         .text_color(open ? t.dim : (t[top] ?? t.dim))
         .cursor_pointer()
-        .hover((s) => s.bg(t.hover).text_color(t.foreground))
+        .hover((s) => s.bg(t.hover).text_color(t.accent))
         .on_click((_e, cx) => {
           cx.stop_propagation();
           open ? this.folded.add(a.address) : this.folded.delete(a.address);
@@ -347,7 +348,7 @@ export default class Agents extends View {
         .rounded(4)
         .text_color(t.dim)
         .cursor_pointer()
-        .hover((s) => s.bg(t.hover).text_color(t.foreground))
+        .hover((s) => s.bg(t.hover).text_color(t.accent))
         .tooltip(isPinned ? "Unpin" : "Pin to the top")
         .on_click((_e, cx) => {
           cx.stop_propagation();

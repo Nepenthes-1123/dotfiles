@@ -8,6 +8,7 @@
 // 同梱版からの変更 (本家の更新を取り込むときに見比べる箇所):
 //   - LEADER f のラベルジャンプのラベルを左端に描く
 //   - ボタンの絵は同梱の mods/pane/ のものを使う (複製に絵を持たせず、dotfiles に置かないため)
+//   - ボタンに触れたときの文字色を foreground から accent にする (DESIGN.md のはにかみ)
 
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
@@ -63,7 +64,7 @@ export default class Pane extends View {
       .p(3)
       .rounded(4)
       .text_color(t.dim)
-      .hover((s) => s.bg(t.hover).text_color(t.foreground))
+      .hover((s) => s.bg(t.hover).text_color(t.accent))
       .on_click((_e, cx) => {
         cx.stop_propagation();
         run(command, args);

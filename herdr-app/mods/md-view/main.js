@@ -235,7 +235,7 @@ export default class MdView extends View {
       .px(6)
       .rounded(4)
       .text_color(enabled ? t.foreground : t.dim)
-      .when(enabled, (el) => el.cursor_pointer().hover((s) => s.bg(t.hover)).on_click((_e, cx) => this.history(step, cx)))
+      .when(enabled, (el) => el.cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.accent)).on_click((_e, cx) => this.history(step, cx)))
       .child(label);
     return v_flex()
       .id("md-view")
