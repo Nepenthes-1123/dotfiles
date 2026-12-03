@@ -109,6 +109,17 @@ async function git(cwd, args, on, timeout) {
   return { ok: r.code === 0, out: (r.stdout ?? "").trim(), err: (r.stderr ?? r.stdout ?? "").trim() };
 }
 
+// Removes `dirs` in order while each is empty, stopping at the first one that isn't.
+// git on Windows gives C:/ paths; those go to PowerShell, whose rmdir would
+// delete a non-empty folder after a prompt.
+async function pruneEmpty(dirs, on) {
+  if (!dirs.length) return { ok: true, err: "" };
+  const r = /^[A-Za-z]:\//.test(dirs[0])
+    ? await exec("powershell.exe", ["-NoProfile", "-Command", `$ErrorActionPreference = 'Stop'; foreach ($d in @(${dirs.map((d) => `'${d.replaceAll("'", "''")}'`).join(", ")})) { if (-not (Test-Path -LiteralPath $d -PathType Container) -or (Get-ChildItem -LiteralPath $d -Force | Select-Object -First 1)) { break }; [IO.Directory]::Delete($d) }`], { on })
+    : await exec("sh", ["-c", 'for d; do [ -d "$d" ] && [ -z "$(ls -A -- "$d")" ] || exit 0; rmdir -- "$d" || exit 1; done', "sh", ...dirs], { on });
+  return { ok: r.code === 0, err: (r.stderr ?? r.stdout ?? "").trim() };
+}
+
 // The submodule repos git keeps for a checkout (nested ones too, checked out
 // or not): { name, dir, pinned }. `config` is the args that read its
 // .gitmodules; `pinned` is the commit its parent records ("" if none).
@@ -429,12 +440,21 @@ export default class Worktree extends View {
     const force = this.dirty || mods.length > 0;
     const r = await git(this.repo.main, ["worktree", "remove", ...(force ? ["--force"] : []), path], this.on, 600_000);
     if (!r.ok) return r.err || "git worktree remove failed.";
-    // worktree はもう消えているので、ブランチを消せなくてもダイアログには残さず知らせるだけにする
+    // worktree はもう消えているので、親フォルダやブランチを消せなくてもダイアログには残さず知らせるだけにする
+    const pruned = await pruneEmpty(this.branchFolders(path), this.on);
+    if (!pruned.ok) notify({ title: "Kept empty folders", body: pruned.err, level: "warning" });
     if (this.dropBranch && this.target.branch) {
       const b = await git(this.repo.main, ["branch", "-d", this.target.branch], this.on);
       if (!b.ok) notify({ title: `Kept branch ${this.target.branch}`, body: b.err, level: "warning" });
     }
     return "";
+  }
+
+  // ブランチ名の / から作られた親フォルダ (近い順)。置き場所そのものは含めない
+  branchFolders(path) {
+    const parts = this.target.branch ? slug(this.target.branch).split("/") : [];
+    if (parts.length < 2 || !path.endsWith(`/${parts.join("/")}`)) return [];
+    return parts.slice(1).map((_, i) => path.split("/").slice(0, -(i + 1)).join("/"));
   }
 
   toggleBranch(cx) {
