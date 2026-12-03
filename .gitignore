@@ -115,6 +115,7 @@ wezterm/.wezterm/assets/
 
 # herdr-app セッティング
 !herdr-app/README.md
+!herdr-app/DESIGN.md
 !herdr-app/keys.json
 !herdr-app/settings.json
 !herdr-app/themes/sakura.json
