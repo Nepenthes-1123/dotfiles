@@ -60,7 +60,10 @@ const tilde = (path, userHome) => {
 };
 const slug = (branch) => {
   const normalized = branch.normalize("NFC");
-  const name = normalized.replace(/[^\p{L}\p{M}\p{N}._-]+/gu, "-").replace(/^-+|-+$/g, "");
+  const name = normalized.split("/")
+    .map((part) => part.replace(/[^\p{L}\p{M}\p{N}._-]+/gu, "-").replace(/^-+|-+$/g, ""))
+    // git が弾く前に作られるパスを出すので、. や .. で置き場所の外に出ないよう落とす
+    .filter((part) => part && !/^\.+$/.test(part)).join("/");
   if (name) return name;
   // Hash the original name so symbol-only branches do not share a folder.
   let hash = 2166136261;
