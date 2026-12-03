@@ -17,10 +17,11 @@
 //   - 行の 📌 ボタンでスペースをピンし、一番上の「Pinned」にまとめる (agents のピンと同じ)。bare ルートを
 //     ピンすると、その worktree もツリーのまま一緒に上へ移る
 //   - ボタンに触れたときの文字色を foreground から accent にする (DESIGN.md のはにかみ)
+//   - 選んでいる行の頭に、Nerd Font の花びらの印を出す (DESIGN.md)
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, ScrollHandle } from "gpui-base";
-import { spaces, machines, panes, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window, layout, nextCommand } from "herdr";
+import { spaces, machines, panes, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window, layout, nextCommand, settings } from "herdr";
 
 // LEADER f のラベル。wez-status が shared("jump") に { labels: { "<種類>:<id>": "a" }, typed } を置く。
 // 打ちかけのラベルに合わないものは出さない。行の作りを変えないよう、左端に重ねて描く
@@ -52,6 +53,7 @@ function place(s, ps) {
 }
 const rowHeight = ({ tree }) => (tree ? 28 : 30);
 const RAIL_CELL = 32;
+const PETAL = "\u{f1885}";
 // A space's name and its git tail never shrink below this, so a short one ("api")
 // stays readable instead of turning into an ellipsis next to a long branch.
 const SIDE_MIN = 48;
@@ -750,7 +752,8 @@ export default class Spaces extends View {
     return v_flex()
       .relative()
       .id(`space-${w.id}`)
-      .px(8)
+      .pl(16)
+      .pr(8)
       .h(rowHeight({ tree }))
       .flex_none()
       .justify_center()
@@ -803,6 +806,9 @@ export default class Spaces extends View {
           .when(kids > 0, (el) => el.child(this.foldButton(w, g.repo, kids, t)))
           .when(this.hovered === w.id, (el) => el.child(this.pinButton(w, pinned, t))),
       )
+      // 花びらは Nerd Font の字形で、UI のフォントには無いので端末のフォントで描く。行の作りを変えないよう左の余白に重ねる
+      .when(on, (el) => el.child(div().absolute().left(3).top(0).bottom(0).flex().items_center()
+        .child(div().font_family(settings().font_family ?? "JetBrains Mono").text_size(14).text_color(t.accent).child(PETAL))))
       .children(jumpBadge(`space:${w.id}`));
   }
 
