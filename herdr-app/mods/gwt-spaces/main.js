@@ -100,6 +100,8 @@ function ciState(items) {
   return pending ? "pending" : items?.length ? "success" : null;
 }
 const PR_COLOR = { open: "ansi2", draft: "dim", merged: "ansi5", closed: "ansi1" };
+const PR_RANK = { open: 0, draft: 1, merged: 2, closed: 3 };
+const prBefore = (a, b) => (PR_RANK[a.state] ?? 4) - (PR_RANK[b.state] ?? 4) || b.pr - a.pr;
 const CI_MARK = { success: ["\u2713", "ansi2"], failure: ["\u2717", "ansi1"], pending: ["\u25cf", "ansi3"] };
 
 // What a stored color name looks like on an avatar (the same in every mod
@@ -400,14 +402,12 @@ export default class Spaces extends View {
       return;
     }
     const branches = {};
-    // 新しい順に来るので、同じブランチの古い PR (閉じて作り直したもの) は見ない
+    // 同じブランチに PR がいくつもあるときは、作り直す前の閉じた PR より今動いている PR を出す
     for (const p of JSON.parse(prs.stdout)) {
-      branches[p.headRefName] ??= {
-        pr: p.number,
-        state: p.state === "OPEN" && p.isDraft ? "draft" : p.state.toLowerCase(),
-        ci: ciState(p.statusCheckRollup),
-        url: p.url,
-      };
+      const state = p.state === "OPEN" && p.isDraft ? "draft" : p.state.toLowerCase();
+      const pr = { pr: p.number, state, ci: ciState(p.statusCheckRollup), url: p.url };
+      const had = branches[p.headRefName];
+      if (!had || prBefore(pr, had) < 0) branches[p.headRefName] = pr;
     }
     // PR の無いブランチ (main など) は、最新のコミットで動いた実行をまとめる
     const latest = {};
