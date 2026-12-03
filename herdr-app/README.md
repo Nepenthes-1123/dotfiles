@@ -39,7 +39,7 @@ herdr-app はそれを This computer として使う (`settings.json` の `"wsl"
 | `DESIGN.md` | 見た目の決まり (色・形・可憐さの出し方・記号)。mod を書くときに合わせる | (新規) |
 | `layouts/wezterm.json` | 下にタブバーと右ステータス、サイドバーは細いレールで始める、非アクティブペーンを暗く、背景の透過 | `format.lua`、`background.lua` |
 | `mods/wez-status/` | 右ステータス (モード表示と時刻)、LEADER モード (`leader.json`)、リサイズモード、デタッチ、ラベルジャンプ (`LEADER f`)、サイドバーの折りたたみ、ワークツリーのダイアログを開く | `status.lua`、`leader`、`key_tables.resize_pane` |
-| `mods/wez-tabs/` | 下のタブバー。同梱の `tabs` mod の複製で、最小化・最大化・閉じるのボタンを描かない (`Alt+F4`・`Win+↑`/`↓`・タブバーのダブルクリックで代わりになる)。ズーム中のタブには Nerd Font の虫眼鏡を出す。ラベルジャンプのラベルも描く | `window_decorations = "RESIZE"` |
+| `mods/wez-tabs/` | 下のタブバー。同梱の `tabs` mod の複製で、最小化・最大化・閉じるのボタンを描かない (`Alt+F4`・`Win+↑`/`↓`・タブバーのダブルクリックで代わりになる)。ズーム中のタブには Nerd Font の虫眼鏡を出す。タブはピル形で、選んだタブを桜色で色づける。ラベルジャンプのラベルも描く | `window_decorations = "RESIZE"` |
 | `mods/wez-pane/` | ペーンのヘッダー。同梱の `pane` mod の複製で、ラベルジャンプのラベルを描く | (新規) |
 | `mods/wez-agents/` | サイドバーのエージェント一覧。同梱の `agents` mod の複製で、ラベルジャンプのラベルを描く | (新規) |
 | `mods/gwt-worktree/` | worktree の作成・開く・削除のダイアログ。同梱の `worktree` mod の複製で、gwt-init の構成 (`<project>/.git` が実体の bare) では `<project>/<ブランチ名>` に作り (ブランチ名の `/` はそのままフォルダの区切りになる)、bare ルートのスペースからも操作できる。作成のときは元にするブランチ (`from`。一覧から選ぶ。最初は今のブランチ) と置き場所 (`folder`。空なら上の既定で、作られるパスが薄く出る) を指定でき、置き場所の候補は `folders.json` の `folders` に書く (`~/` と `{repo}` が使える)。削除のときに `b` でマージ済みのブランチも消せ、`/` で作られた親フォルダ (`feat/` など) は空になったものだけ消す | herdr の `[worktrees]`、`gwt-init` |
