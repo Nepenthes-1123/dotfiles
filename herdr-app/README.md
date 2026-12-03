@@ -7,8 +7,8 @@ herdr-app のソースと照合してあるが、実機ではまだ試してい�
 
 `scripts/dot.sh setup` が herdr-app と herdr-core を入れ、このフォルダのファイルを `~/.config/herdr-app/` にリンクする
 (Windows では `%USERPROFILE%\.config\herdr-app`。リンクは `scripts/links.conf`)。
-WSL を使う Windows では、Windows 側 (Git Bash) → WSL の中の順に実行すると、WSL が Windows 側の herdr-core に
-`wsl` という名前のマシンとして登録される。
+WSL を使う Windows では、Windows 側 (Git Bash) → WSL の中の順に実行する。WSL の中にも herdr-core が入り、
+herdr-app はそれを This computer として使う (`settings.json` の `"wsl"`。herdr-app 0.1.19 から)。
 
 リンクするのは、このフォルダにあるファイルとフォルダだけ。`~/.config/herdr-app/` の他のもの
 (`AGENTS.md`、`view.json`、同梱のテーマ・レイアウト・mod、mod のデータの `data/`) は herdr-app が書き換えるのでリンクしない。
@@ -21,19 +21,13 @@ WSL を使う Windows では、Windows 側 (Git Bash) → WSL の中の順に実
 
 初回の確認:
 
-1. 最初のスペースを WSL で作る: `herdr-app do space.new --machine wsl`。
-   以後、キー操作で作るスペースは、表示中のスペースと同じマシンにできる
+1. Settings → Machines で This computer が WSL のディストリ (`settings.json` の `"wsl"`) になっていること。
+   違えば選び直して Restart する。新しいスペースが WSL のシェルで開けばよい
 2. レイアウトを `wezterm` に切り替える: `herdr-app do layout.switch --name wezterm` (設定画面のレイアウト一覧からも選べる)
 3. mod を確かめる: `herdr-app check ~/.config/herdr-app/mods/wez-status`
 4. `herdr-app status` にエラーが無いこと
 
-WSL の登録を手で行うときは、PowerShell 7 (`pwsh`) で次を実行する。Windows PowerShell 5.1 や cmd では引用符が崩れる。
-`Ubuntu` は `wsl -l -v` に出るディストリビューション名に合わせる。
-
-```powershell
-hc machine add --via 'wsl.exe -d Ubuntu -e sh -c' --name wsl
-hc machine ls
-```
+`"wsl"` の値は `wsl -l -v` に出るディストリビューション名。
 
 ## 入っているもの
 

@@ -57,7 +57,6 @@ cmd_setup() {
     mise_activate_shims
     log "herdr-core"
     herdr_core_install
-    herdr_wsl_machine
     log "zsh プラグインを取得"
     zsh_plugins_sync
     log "git のユーザー設定"

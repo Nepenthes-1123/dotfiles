@@ -215,24 +215,3 @@ herdr_core_update() {
   [[ -x "$hc" ]] || return 0
   "$hc" update >/dev/null || warn "herdr-core の更新に失敗しました。'hc update' を再実行してください"
 }
-
-# WSL の中: この WSL を、Windows 側の herdr-core に "wsl" という名前のマシンとして登録する。
-# herdr-app (Windows) はこのマシンにスペースを作り、WSL の中の端末を扱う
-herdr_wsl_machine() {
-  [[ "$OS" == wsl ]] || return 0
-  local win_hc local_appdata
-  local_appdata="$(cd /mnt/c && cmd.exe /c 'echo %LOCALAPPDATA%' 2>/dev/null | tr -d '\r')"
-  win_hc="$(wslpath -u "$local_appdata" 2>/dev/null)/Programs/herdr-core/herdr-core.exe"
-  if [[ -z "$local_appdata" || ! -x "$win_hc" ]]; then
-    warn "Windows 側に herdr-core がありません。Windows 側で 'scripts/dot.sh setup' を先に実行してください"
-    return 0
-  fi
-  # Windows の実行ファイルは Linux のフォルダーから起動すると警告を出すため、C: で起動する
-  if (cd /mnt/c && "$win_hc" machine ls --json) | grep -Eq '"name": ?"wsl"'; then
-    info "ok       WSL は Windows 側の herdr-core に登録済み (wsl)"
-    return 0
-  fi
-  # --via の値は 1 つの引数として渡す (WSL が Windows 向けに引用符を付ける)
-  (cd /mnt/c && "$win_hc" machine add --via "wsl.exe -d ${WSL_DISTRO_NAME} -e sh -c" --name wsl) ||
-    warn "WSL を herdr-core に登録できませんでした。Windows の pwsh で次を実行してください: hc machine add --via 'wsl.exe -d ${WSL_DISTRO_NAME} -e sh -c' --name wsl"
-}
