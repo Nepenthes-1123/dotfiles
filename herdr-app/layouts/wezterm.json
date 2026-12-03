@@ -21,8 +21,8 @@
   },
   "theme": { "light": "sakura", "dark": "sakura" },
   "colors": {
-    "background": "#18131e00",
-    "canvas": "#22162200"
+    "background": "#1d191b00",
+    "canvas": "#251f2200"
   },
   "window_blur": true,
   "terminal_opacity": 0,
@@ -127,7 +127,7 @@
                 "pane": {
                   "gap": 4,
                   "radius": 6,
-                  "background": "#18131ea6",
+                  "background": "#1d191ba6",
                   "lone": true,
                   "border": {
                     "width": 1,
