@@ -30,6 +30,8 @@ gui:
       - "#d52370" # red
   # WezTerm で JetBrainsMono Nerd Font を使っているため、ファイルやブランチのアイコンを表示する
   nerdFontsVersion: "3"
+  # herdr-app は Ghostty と名乗るので auto だと detailed になるが、その記号 (U+F5D0〜F60D) をフォントで描くため豆腐になる
+  commitGraphStyle: classic
   showRandomTip: false
   timeFormat: "2006-01-02"
   shortTimeFormat: "15:04"
