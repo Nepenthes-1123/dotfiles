@@ -7,10 +7,15 @@
 //   - ズーム中のタブの印を「 Z」から Nerd Font の虫眼鏡 (WezTerm の 🔍) にする
 //   - タブとパネルのボタンをピル形にし、選んだタブを枠と raised ではなく selected で色づける (DESIGN.md)
 //   - ボタンに触れたときの文字色を foreground から accent にする (DESIGN.md のはにかみ)
+//   - エージェントが終わった瞬間に、タブの状態の印の場所で星をまたたかせる (DESIGN.md のきらめき)
 
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex, ScrollHandle } from "gpui-base";
 import { spaces, panes, run, openOverlay, theme, window, shared, layout, settings } from "herdr";
+
+const SPARK = "\u{f0ae2}";
+const SPARKLE = [SPARK, SPARK, "\u00b7", " "];
+const SPARKLE_MS = 320;
 
 // LEADER f のラベル。wez-status が shared("jump") に { labels: { "<種類>:<id>": "a" }, typed } を置く。
 // 打ちかけのラベルに合わないものは出さない。行の作りを変えないよう、左端に重ねて描く
@@ -54,6 +59,16 @@ export default class Tabs extends View {
     try { this.panels = JSON.parse(localStorage.getItem("panels") ?? "{}"); } catch { this.panels = {}; }
     if (!this.panels || typeof this.panels !== "object" || Array.isArray(this.panels)) this.panels = {};
     this.swipe = { acc: 0, steps: 0, at: 0, last: 0 };
+    this.sparks = new Map();
+  }
+
+  // wez-agents と同じく、frames は途中の絵から始まるので使わず、終わった時刻から絵を選んで描き直す
+  sparkle(before, now, cx) {
+    if (before) for (const [id, status] of this.statuses) if (before.get(id) === "working" && (status === "done" || status === "idle")) this.sparks.set(id, now);
+    for (const [id, at] of this.sparks) if (now - at >= SPARKLE.length * SPARKLE_MS) this.sparks.delete(id);
+    if (!this.sparks.size || this.sparkTick) return;
+    this.sparkTick = true;
+    cx.timer.after(SPARKLE_MS, (cx) => { this.sparkTick = false; cx.notify(); });
   }
 
   // One tab per wheel notch. A touchpad or smooth-scrolling mouse sends many
@@ -107,8 +122,11 @@ export default class Tabs extends View {
     localStorage.setItem("panels", JSON.stringify(this.panels));
   }
 
-  render() {
+  render(cx) {
     const t = theme();
+    const before = this.statuses;
+    this.statuses = new Map(spaces().flatMap(p => p.tabs.map(tab => [tab.id, tab.status])));
+    this.sparkle(before, Date.now(), cx);
     const space = spaces().find(p => p.active);
     const shown = space?.tabs ?? [];
     const active = shown.findIndex(tab => tab.active);
@@ -125,6 +143,7 @@ export default class Tabs extends View {
       const lead = panes().find(p => p.tab === c.id && p.program?.agent) ?? panes().find(p => p.tab === c.id);
       const program = lead?.program;
       const name = label(c, lead);
+      const spark = this.sparks.get(c.id);
       return h_flex().id(`tab-${c.id}`).relative().h(29).px(12).gap(7).rounded(999).items_center().flex_none().text_size(12.8)
         // A rename or status dot on this or an earlier tab can push the active one out.
         .when(i <= active, el => el.on_size_change((_size, cx) => { this.scroll.scroll_to_item(active); cx.notify(); }))
@@ -141,8 +160,12 @@ export default class Tabs extends View {
         .child(div().max_w(170).truncate().child(name))
         // UI のフォントには Nerd Font の字形が無いので、この字だけターミナルのフォントで描く
         .when(c.zoomed, el => el.child(div().flex_none().font_family(settings().font_family ?? "JetBrains Mono").child("\uf002")))
-        .when(c.status === "working", el => el.child(svg("mods/workspace-chrome/spinner.svg").size(12).flex_none().text_color(t.working).spin(900)))
-        .when(c.status === "blocked" || c.status === "done", el => el.child(div().size(6).rounded(3).bg(t[c.status])))
+        // 星は Nerd Font の字形なので、虫眼鏡と同じく端末のフォントで描く
+        .when(spark !== undefined, el => el.child(div().w(13).h(14).flex_none().flex().items_center().justify_center()
+          .font_family(settings().font_family ?? "JetBrains Mono").text_size(14).text_color(t.accent)
+          .child(SPARKLE[Math.floor((Date.now() - spark) / SPARKLE_MS)] ?? " ")))
+        .when(spark === undefined && c.status === "working", el => el.child(svg("mods/workspace-chrome/spinner.svg").size(12).flex_none().text_color(t.working).spin(900)))
+        .when(spark === undefined && (c.status === "blocked" || c.status === "done"), el => el.child(div().size(6).rounded(3).bg(t[c.status])))
         .when(c.active, el => el.child(div().id(`close-${c.id}`).text_color(t.dim).on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); run("tab.close", { id: c.id }); }).child(svg("mods/pane/close.svg").size(12))))
         .children(jumpBadge(`tab:${c.id}`));
     };
