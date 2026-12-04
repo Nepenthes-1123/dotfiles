@@ -15,7 +15,9 @@ import { props, closeOverlay, run, theme, settings } from "herdr";
 
 const DOT = { error: "blocked", warning: "working", success: "done", info: "accent" };
 const FLOWER = "\u{f1885}";
-const FADE_MS = 260;
+// 0.26 秒では出入りしたことに気づかなかった
+const FADE_IN_MS = 700;
+const FADE_OUT_MS = 1000;
 // timeout の無い通知を herdr-app 0.1.20 が閉じるまでの時間 (測って約 5 秒)。props には来ないので、
 // これより遅く閉じようとすると、薄くなる前に herdr-app に消される
 const DEFAULT_TIMEOUT = 5000;
@@ -27,7 +29,7 @@ export default class Toast extends View {
     cx.timer.after(16, (cx) => { this.shown = true; cx.notify(); });
     const timeout = p?.timeout ?? DEFAULT_TIMEOUT;
     if (timeout > 0) {
-      cx.timer.after(Math.max(0, timeout - FADE_MS), (cx) => { this.shown = false; cx.notify(); });
+      cx.timer.after(Math.max(0, timeout - FADE_OUT_MS), (cx) => { this.shown = false; cx.notify(); });
       cx.timer.after(timeout, () => closeOverlay(p?.overlay ?? props()?.overlay));
     }
   }
@@ -49,7 +51,7 @@ export default class Toast extends View {
       .items_center()
       .bg(t.popover)
       .opacity(this.shown ? 1 : 0)
-      .transition("opacity", { duration: FADE_MS })
+      .transition("opacity", { duration: this.shown ? FADE_IN_MS : FADE_OUT_MS, easing: "ease-in-out" })
       .cursor_pointer()
       .hover((s) => s.bg(t.hover))
       .on_click(() => {
