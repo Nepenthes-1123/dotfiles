@@ -23,14 +23,16 @@ const FADE_OUT_MS = 1000;
 const DEFAULT_TIMEOUT = 5000;
 
 export default class Toast extends View {
-  init(p, cx) {
+  // 通知の props は init の引数には来ず (null)、props() にだけ来る
+  init(_p, cx) {
+    const p = props() ?? {};
     // 最初の描画の透明度は動かないので、0 で一度描いてから 1 にして現れる動きにする
     this.shown = false;
     cx.timer.after(16, (cx) => { this.shown = true; cx.notify(); });
-    const timeout = p?.timeout ?? DEFAULT_TIMEOUT;
-    if (timeout > 0) {
+    const timeout = p.timeout ?? DEFAULT_TIMEOUT;
+    if (timeout > 0 && p.overlay) {
       cx.timer.after(Math.max(0, timeout - FADE_OUT_MS), (cx) => { this.shown = false; cx.notify(); });
-      cx.timer.after(timeout, () => closeOverlay(p?.overlay ?? props()?.overlay));
+      cx.timer.after(timeout, () => closeOverlay(p.overlay));
     }
   }
 
