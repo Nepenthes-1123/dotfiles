@@ -361,7 +361,7 @@ export default class MdView extends View {
       })
       .child(div().text_size(15).font_semibold().text_color(t.foreground).child("Markdown"))
       .child(
-        h_flex().h(36).flex_none().px(10).items_center().rounded(9).border_1().border_color(t.accent).bg(t.background)
+        h_flex().h(36).flex_none().px(10).items_center().rounded(9).border_1().border_color(t.accent)
           .child(Input.new(this.input).flex_1().h_full().text_size(13).text_color(t.foreground)),
       )
       .when(Boolean(this.error), (el) => el.child(div().text_size(11).text_color(t.ansi1).child(this.error)))

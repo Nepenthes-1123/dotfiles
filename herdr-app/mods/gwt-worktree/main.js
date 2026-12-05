@@ -12,6 +12,7 @@
 //     このフォルダの folders.json に書く
 //   - 文字の大きさを DESIGN.md の 11・12・13・15 にそろえる
 //   - 行の高さと角丸を DESIGN.md (1 行は 28、2 行は 44、見出しは 30、角丸 8) にそろえる
+//   - 入力欄を DESIGN.md (角丸 9 の枠で塗らない、ふだんは border) にそろえる
 
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, Scrollbar } from "gpui-base";
@@ -530,7 +531,7 @@ export default class Worktree extends View {
       .when(r === null, (el) => el.child(div().text_color(t.muted).child(`${this.folder ? tilde(this.folder, this.userHome ?? "") : "This folder"} is not in a git repository.`)))
       .when(Boolean(r && this.list), (el) =>
         el
-          .child(Input.new(this.input).h(32).px(10).items_center().rounded(6).border(1).border_color(this.inputFocused ? t.accent : t.input).bg(t.background).text_color(t.foreground))
+          .child(Input.new(this.input).h(32).px(10).items_center().rounded(9).border(1).border_color(this.inputFocused ? t.accent : t.border).text_color(t.foreground))
           .child(
             div()
               .relative()
@@ -556,10 +557,9 @@ export default class Worktree extends View {
         .h(32)
         .px(10)
         .items_center()
-        .rounded(6)
+        .rounded(9)
         .border(1)
-        .border_color(this.field === name ? t.accent : t.input)
-        .bg(t.background)
+        .border_color(this.field === name ? t.accent : t.border)
         .text_color(t.foreground);
     const label = (text) => div().text_size(11).text_color(t.dim).child(text);
     const row = (id, on, text, note) =>
