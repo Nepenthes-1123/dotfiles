@@ -199,7 +199,7 @@ export default class AgentGoto extends View {
               .id(`goto-filter-${key}`)
               .px(6)
               .py(2)
-              .rounded(5)
+              .rounded(999)
               .text_size(11)
               .cursor_pointer()
               .text_color(this.state === state ? t.foreground : t.dim)

@@ -232,8 +232,11 @@ export default class MdView extends View {
     const t = theme();
     const button = (id, label, enabled, step) => div()
       .id(id)
-      .px(6)
-      .rounded(4)
+      .size(26)
+      .flex()
+      .items_center()
+      .justify_center()
+      .rounded(8)
       .text_color(enabled ? t.foreground : t.dim)
       .when(enabled, (el) => el.cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.accent)).on_click((_e, cx) => this.history(step, cx)))
       .child(label);

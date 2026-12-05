@@ -10,6 +10,7 @@
 //   - ボタンの絵は同梱の mods/pane/ のものを使う (複製に絵を持たせず、dotfiles に置かないため)
 //   - ボタンに触れたときの文字色を foreground から accent にする (DESIGN.md のはにかみ)
 //   - 文字の大きさを DESIGN.md の 11・12・13・15 にそろえる
+//   - アイコンのボタンを DESIGN.md (26 の正方形・角丸 8、触れるとはにかみ) にそろえる
 
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
@@ -63,8 +64,11 @@ export default class Pane extends View {
   button(t, id, icon, command, args) {
     return div()
       .id(id)
-      .p(3)
-      .rounded(4)
+      .size(26)
+      .flex()
+      .items_center()
+      .justify_center()
+      .rounded(8)
       .text_color(t.dim)
       .hover((s) => s.bg(t.hover).text_color(t.accent))
       .on_click((_e, cx) => {

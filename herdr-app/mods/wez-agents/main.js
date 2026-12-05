@@ -7,6 +7,7 @@
 //   - 作業が終わった瞬間に、状態の印の場所で星を一度またたかせる (DESIGN.md のきらめき)
 //   - 文字の大きさを DESIGN.md の 11・12・13・15 にそろえる
 //   - 行の高さと角丸を DESIGN.md (1 行は 28、2 行は 44、見出しは 30、角丸 8) にそろえる
+//   - アイコンのボタンを DESIGN.md (26 の正方形・角丸 8、触れるとはにかみ) にそろえる
 
 import { View, div, image, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
@@ -482,9 +483,13 @@ export default class Agents extends View {
             .child(
               div()
                 .id("ag-sort")
-                .text_size(11)
+                .size(26)
+                .flex()
+                .items_center()
+                .justify_center()
+                .rounded(8)
                 .text_color(t.dim)
-                .hover((s) => s.text_color(t.foreground))
+                .hover((s) => s.bg(t.hover).text_color(t.accent))
                 .on_click(() => openOverlay({ mod: "wez-agents", kind: "popup", width: 200, height: 140, props: { sortMenu: true } }))
                 .tooltip(`Sort agents: ${sort.label}`)
                 .child(svg(`mods/workspace-chrome/${sort.icon}.svg`).size(14)),
@@ -504,9 +509,14 @@ export default class Agents extends View {
             .child(
               div()
                 .id("collapse")
+                .size(26)
+                .flex()
+                .items_center()
+                .justify_center()
+                .rounded(8)
                 .text_size(13)
                 .text_color(t.dim)
-                .hover((s) => s.text_color(t.foreground))
+                .hover((s) => s.bg(t.hover).text_color(t.accent))
                 .on_click(toggleSidebar)
                 .child("»"),
             ),
