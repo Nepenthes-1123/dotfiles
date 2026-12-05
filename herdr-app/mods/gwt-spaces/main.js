@@ -20,6 +20,7 @@
 //   - 選んでいる行の頭に、Nerd Font の花びらの印を出す (DESIGN.md)
 //   - スペースの頭文字を、同梱版の鮮やかな色の表ではなく端末の色で淡く塗り、文字を暗くする (DESIGN.md)
 //   - 文字の大きさを DESIGN.md の 11・12・13・15 にそろえる
+//   - 行の高さと角丸を DESIGN.md (1 行は 28、2 行は 44、見出しは 30、角丸 8) にそろえる
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, ScrollHandle } from "gpui-base";
@@ -54,7 +55,6 @@ function place(s, ps) {
   const tabs = new Set((s.tabs ?? []).map((c) => c.id));
   return ps.find((p) => tabs.has(p.tab) && p.cwd)?.cwd || s.folder;
 }
-const rowHeight = ({ tree }) => (tree ? 28 : 30);
 const RAIL_CELL = 32;
 const PETAL = "\u{f1885}";
 // A space's name and its git tail never shrink below this, so a short one ("api")
@@ -596,8 +596,8 @@ export default class Spaces extends View {
       const badge = div().absolute().right(-3).bottom(-2).size(6).rounded(3).border_1().border_color(t.chrome).bg(connected ? t.ansi2 : t.dim);
       // 新しいスペースのラベルは、空のマシンの「New space there」の行が出ていればそこ、無ければ見出しの + に描く
       const emptyShown = !folded && none && !loading(m) && !(!collapsed && rebuilt);
-      const head = h_flex().id(`machine-${m ?? "local"}`).relative().h(26).flex_none().px(collapsed ? 0 : 8).gap(7).items_center().text_size(11).text_color(t.dim)
-        .when(collapsed, el => el.mt(4).w(RAIL_CELL).justify_center().rounded(6).tooltip(login ? `${m} needs a login: run ${login}. Click for Copy.` : m ? `${m} · ${connected ? "connected" : (machine?.state ?? "asleep").replace(/_/g, " ")}` : "This computer"))
+      const head = h_flex().id(`machine-${m ?? "local"}`).relative().h(28).flex_none().px(collapsed ? 0 : 8).gap(7).items_center().text_size(11).text_color(t.dim)
+        .when(collapsed, el => el.mt(4).w(RAIL_CELL).justify_center().rounded(8).tooltip(login ? `${m} needs a login: run ${login}. Click for Copy.` : m ? `${m} · ${connected ? "connected" : (machine?.state ?? "asleep").replace(/_/g, " ")}` : "This computer"))
         .cursor_pointer().hover(s => s.bg(t.hover))
         .on_click((_e, cx) => {
           if (collapsed && login) { run("app.settings", { section: "machines" }); return; }
@@ -624,10 +624,10 @@ export default class Spaces extends View {
           .child(div().size(6).rounded(3).flex_none().bg(connected ? t.ansi2 : t.dim))
           .child(svg(`mods/workspace-chrome/chevron-${folded ? "right" : "down"}.svg`).size(11).flex_none()))
         .children(jumpBadge(`machine:${m ?? ""}`));
-      const empty = h_flex().id(`machine-new-${m ?? "local"}`).relative().h(28).flex_none().px(collapsed ? 0 : 8).gap(7).items_center().rounded(7)
+      const empty = h_flex().id(`machine-new-${m ?? "local"}`).relative().h(28).flex_none().px(collapsed ? 0 : 8).gap(7).items_center().rounded(8)
         .text_size(12).text_color(t.dim).hover(s => s.bg(t.hover).text_color(t.accent))
         .on_click(() => run("space.new", { machine: m ?? "" }))
-        .when(collapsed, el => el.w(RAIL_CELL).rounded(6).justify_center().tooltip(`New space on ${m ?? "this computer"}`)
+        .when(collapsed, el => el.w(RAIL_CELL).rounded(8).justify_center().tooltip(`New space on ${m ?? "this computer"}`)
           .child(h_flex().size(18).rounded(5).border_1().border_color(t.dim).items_center().justify_center()
             .child(svg("mods/workspace-chrome/plus.svg").size(10))))
         .when(!collapsed, el => el.child(svg("mods/workspace-chrome/plus.svg").size(12)).child("New space there"))
@@ -753,7 +753,7 @@ export default class Spaces extends View {
       .id(`space-${w.id}`)
       .pl(16)
       .pr(8)
-      .h(rowHeight({ tree }))
+      .h(28)
       .flex_none()
       .justify_center()
       .rounded(8)
@@ -817,7 +817,7 @@ export default class Spaces extends View {
       .relative()
       .w(RAIL_CELL)
       .h(26)
-      .rounded(6)
+      .rounded(8)
       .justify_center()
       .items_center()
       .when(w.active, (el) => el.bg(t.selected))
@@ -852,7 +852,7 @@ export default class Spaces extends View {
       if (this.activeAt >= 0) this.scroll.scroll_to_item(this.activeAt);
     }
     return v_flex().size_full().min_h(0).bg(t.chrome).text_size(13)
-      .child(h_flex().h(31).pl(16).pr(10).items_center().justify_between().text_size(11).text_color(t.dim)
+      .child(h_flex().h(30).pl(16).pr(10).items_center().justify_between().text_size(11).text_color(t.dim)
         .when(collapsed, el => el.pl(0).pr(0).justify_center())
         .when(!collapsed, el => el.child("Spaces"))
         .child(div().id("space-new").size(26).flex_none().flex().items_center().justify_center().rounded(6).hover(s => s.bg(t.hover).text_color(t.accent))

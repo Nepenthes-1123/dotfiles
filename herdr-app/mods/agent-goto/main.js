@@ -15,7 +15,7 @@ const LABEL = { blocked: "needs you", done: "finished" };
 // 一覧モードの絞り込みキー (TUI の a/b/w/i/d)
 const FILTERS = [["a", null, "all"], ["b", "blocked", "blocked"], ["w", "working", "working"], ["i", "idle", "idle"], ["d", "done", "done"]];
 const VISIBLE = 12;
-const ROW = 40;
+const ROW = 44;
 
 function entries() {
   const tabs = new Map();
@@ -144,7 +144,7 @@ export default class AgentGoto extends View {
         .px(10)
         .h(ROW)
         .flex_none()
-        .rounded(7)
+        .rounded(8)
         .gap(10)
         .items_center()
         .cursor_pointer()

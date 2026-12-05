@@ -6,6 +6,7 @@
 //   - ボタンに触れたときの文字色を foreground から accent にする (DESIGN.md のはにかみ)
 //   - 作業が終わった瞬間に、状態の印の場所で星を一度またたかせる (DESIGN.md のきらめき)
 //   - 文字の大きさを DESIGN.md の 11・12・13・15 にそろえる
+//   - 行の高さと角丸を DESIGN.md (1 行は 28、2 行は 44、見出しは 30、角丸 8) にそろえる
 
 import { View, div, image, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
@@ -172,10 +173,10 @@ export default class Agents extends View {
       .child(div().px(8).pt(4).pb(6).text_size(11).text_color(t.dim).child("Sort agents"))
       .children(SORTS.map((s) => h_flex()
         .id(`sort-${s.id}`)
-        .h(31)
+        .h(28)
         .px(8)
         .gap(9)
-        .rounded(7)
+        .rounded(8)
         .items_center()
         .text_color(t.foreground)
         .hover((el) => el.bg(t.hover))
@@ -214,7 +215,7 @@ export default class Agents extends View {
       .pl(39)
       .pr(8)
       .rounded(8)
-      .h(26)
+      .h(28)
       .flex_none()
       .gap(0)
       .items_center()
@@ -350,7 +351,7 @@ export default class Agents extends View {
           .h(26)
           .mx(6)
           .px(2)
-          .rounded(6)
+          .rounded(8)
           .flex_none()
           .items_center()
           .gap(4)
@@ -389,7 +390,7 @@ export default class Agents extends View {
         .id(`ag-${a.address}`)
         .relative()
         .px(8)
-        .h(30)
+        .h(28)
         .flex_none()
         .rounded(8)
         .items_center()
@@ -472,9 +473,8 @@ export default class Agents extends View {
         el.child(
           h_flex()
             .px(16)
-            .h(41)
-            .pt(14)
-            .pb(5)
+            .mt(11)
+            .h(30)
             .flex_none()
             .items_center()
             .justify_between()

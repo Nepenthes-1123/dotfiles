@@ -11,6 +11,7 @@
 //   - 作成のとき、元にするブランチ (from) と置き場所 (folder) を指定できる。置き場所の候補は
 //     このフォルダの folders.json に書く
 //   - 文字の大きさを DESIGN.md の 11・12・13・15 にそろえる
+//   - 行の高さと角丸を DESIGN.md (1 行は 28、2 行は 44、見出しは 30、角丸 8) にそろえる
 
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, Scrollbar } from "gpui-base";
@@ -498,7 +499,7 @@ export default class Worktree extends View {
         .h(44)
         .px(10)
         .justify_center()
-        .rounded(7)
+        .rounded(8)
         .cursor_pointer()
         .when(on, (el) => el.bg(t.selected))
         .when(!on, (el) => el.hover((s) => s.bg(t.hover)))
@@ -565,11 +566,11 @@ export default class Worktree extends View {
       h_flex()
         .id(id)
         .flex_none()
-        .h(24)
+        .h(28)
         .px(10)
         .gap(8)
         .items_center()
-        .rounded(5)
+        .rounded(8)
         .when(on, (r) => r.bg(t.selected))
         .child(div().flex_1().min_w(0).truncate().text_color(t.foreground).child(text))
         .child(div().flex_none().text_size(11).text_color(t.dim).child(note));

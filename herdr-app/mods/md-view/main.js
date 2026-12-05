@@ -9,7 +9,7 @@ import { v_flex, h_flex, InputState, Input, TextView } from "gpui-base";
 import { exec, hc, readTextFile, focused, panes, spaces, run, notify, props, closeOverlay, theme, window } from "herdr";
 
 const VISIBLE = 14;
-const ROW = 32;
+const ROW = 28;
 // 保存を拾う間隔。watchFolder は手元のマシンしか見られず、WSL のファイルを読むので読み比べる
 const POLL = 1000;
 
@@ -330,7 +330,7 @@ export default class MdView extends View {
       .flex_none()
       .gap(8)
       .items_center()
-      .rounded(7)
+      .rounded(8)
       .cursor_pointer()
       .when(start + i === this.at, (el) => el.bg(t.hover))
       .hover((s) => s.bg(t.hover))
