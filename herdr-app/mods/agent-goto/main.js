@@ -123,7 +123,9 @@ export default class AgentGoto extends View {
   glyph(t, status) {
     if (status === "working") return svg("mods/workspace-chrome/spinner.svg").size(12).flex_none().text_color(t.working).spin(900);
     if (!status) return div().w(12).flex_none().text_color(t.dim).child("›");
-    return div().w(12).flex_none().text_color(t[status] ?? t.dim).child(status === "idle" ? "○" : "●");
+    const dot = div().size(7).rounded(999);
+    return h_flex().w(12).flex_none().justify_center()
+      .child(status === "idle" ? dot.border(1.5).border_color(t.idle) : dot.bg(t[status] ?? t.dim));
   }
 
   render() {

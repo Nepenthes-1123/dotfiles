@@ -10,6 +10,7 @@
 //   - エージェントが終わった瞬間に、タブの状態の印の場所で星をまたたかせる (DESIGN.md のきらめき)
 //   - 文字の大きさを DESIGN.md の 11・12・13・15 にそろえる
 //   - アイコンのボタンを DESIGN.md (26 の正方形・角丸 8、触れるとはにかみ) にそろえる
+//   - 小さなバッジと状態の印を DESIGN.md (バッジはピル形、印は丸 7・線の丸・回るアイコン) にそろえる
 
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex, ScrollHandle } from "gpui-base";
@@ -168,7 +169,7 @@ export default class Tabs extends View {
           .font_family(settings().font_family ?? "JetBrains Mono").text_size(14).text_color(t.accent)
           .child(SPARKLE[Math.floor((Date.now() - spark) / SPARKLE_MS)] ?? " ")))
         .when(spark === undefined && c.status === "working", el => el.child(svg("mods/workspace-chrome/spinner.svg").size(12).flex_none().text_color(t.working).spin(900)))
-        .when(spark === undefined && (c.status === "blocked" || c.status === "done"), el => el.child(div().size(6).rounded(3).bg(t[c.status])))
+        .when(spark === undefined && (c.status === "blocked" || c.status === "done"), el => el.child(div().size(7).rounded(999).bg(t[c.status])))
         .when(c.active, el => el.child(div().id(`close-${c.id}`).size(18).flex().items_center().justify_center().rounded(4).text_color(t.dim).hover(s => s.bg(t.hover).text_color(t.accent)).on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); run("tab.close", { id: c.id }); }).child(svg("mods/pane/close.svg").size(12))))
         .children(jumpBadge(`tab:${c.id}`));
     };
