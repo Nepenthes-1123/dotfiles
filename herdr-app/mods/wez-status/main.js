@@ -27,12 +27,8 @@
 
 import { View, div } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { run, openOverlay, closeOverlay, spaces, panes, agents, machines, focused, terminals, hc, nextCommand, layout, shared, setShared, window, appHome, readTextFile, watchFolder, notify, commands, settings } from "herdr";
+import { run, openOverlay, closeOverlay, spaces, panes, agents, machines, focused, terminals, hc, nextCommand, layout, shared, setShared, window, appHome, readTextFile, watchFolder, notify, commands, settings, theme } from "herdr";
 
-// colors.lua の配色
-const FADE = ["#8a3375", "#9f377e", "#b33c86", "#c54390", "#d64b9f", "#e55ea8", "#f071b5"];
-const TEXT = "#fee6ee";
-const MODE = { NORMAL: "#cbb6ff", RESIZE: "#f59574", LEADER: "#f59574", JUMP: "#f59574", SWAP: "#f59574", COPY: "#f41d99" };
 // 左手のホームポジションから順に割り振る
 const JUMP_KEYS = "asdfghjklqwertyuiopzxcvbnm";
 // キーボードをこの mod に取るコマンド
@@ -471,17 +467,23 @@ export default class WezStatus extends View {
         if (shared("jump")) Promise.resolve().then(() => setShared("jump", null));
       }
     }
-    const cell = (bg, fg, text) => div().h_full().px(10).flex().items_center().bg(bg).text_color(fg).child(text);
+    const t = theme();
+    const mode = this.copy?.visual ? "VISUAL" : this.mode;
     return h_flex()
       .id("wez-status")
       .track_focus(this.handle)
       .on_key_down((e, cx) => this.key(e, cx))
       .size_full()
       .justify_end()
-      // UI フォントは数字の幅がそろわず、時計が秒ごとに伸び縮みする。モード名の padEnd も等幅が前提
+      // UI フォントは数字の幅がそろわず、時計が秒ごとに伸び縮みする
       .font_family(settings().font_family ?? "JetBrains Mono")
       .text_size(12)
-      .child(cell(FADE[0], MODE[this.mode], (this.copy?.visual ? "VISUAL" : this.mode).padEnd(6, " ")))
-      .child(cell(FADE[1], TEXT, clock()));
+      .items_center()
+      // モード名の長さ (4〜6 文字) で時計が左右に動かないよう、モードの場所の幅を固定する
+      .child(h_flex().w(76).h_full().flex_none().items_center().justify_end()
+        .child(this.mode === "NORMAL"
+          ? div().px(10).text_color(t.dim).child(mode)
+          : div().h(22).px(10).flex().items_center().rounded(999).bg(t.accent).text_color(t.accent_foreground).font_semibold().child(mode)))
+      .child(div().px(10).text_color(t.dim).child(clock()));
   }
 }
