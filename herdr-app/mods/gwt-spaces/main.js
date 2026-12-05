@@ -18,6 +18,7 @@
 //     ピンすると、その worktree もツリーのまま一緒に上へ移る
 //   - ボタンに触れたときの文字色を foreground から accent にする (DESIGN.md のはにかみ)
 //   - 選んでいる行の頭に、Nerd Font の花びらの印を出す (DESIGN.md)
+//   - スペースの頭文字を、同梱版の鮮やかな色の表ではなく端末の色で淡く塗り、文字を暗くする (DESIGN.md)
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, ScrollHandle } from "gpui-base";
@@ -108,10 +109,6 @@ const PR_COLOR = { open: "ansi2", draft: "dim", merged: "ansi5", closed: "ansi1"
 const PR_RANK = { open: 0, draft: 1, merged: 2, closed: 3 };
 const prBefore = (a, b) => (PR_RANK[a.state] ?? 4) - (PR_RANK[b.state] ?? 4) || b.pr - a.pr;
 const CI_MARK = { success: ["\u2713", "ansi2"], failure: ["\u2717", "ansi1"], pending: ["\u25cf", "ansi3"] };
-
-// What a stored color name looks like on an avatar (the same in every mod
-// that draws space avatars): one strong color per hue, light and dark alike.
-const MARK = { ansi6: "#22a99a", ansi3: "#e3814f", ansi4: "#5b8def", ansi5: "#8b7cf6", ansi2: "#3fae6a", ansi1: "#d9649a" };
 
 // Keep the whole leading emoji in the avatar (same rule in spaces and picker).
 // Newer pictographs such as 🖥 may be drawn as emoji without VS16. A trailing
@@ -749,7 +746,7 @@ export default class Spaces extends View {
     const fromIndex = this.pressed === null ? -1 : spaces().findIndex(s => s.id === this.pressed);
     const colors = shared("space.colors") ?? {};
     const color = colors[w.id] ?? "ansi6";
-    const fill = color.startsWith("#") ? color : (MARK[color] ?? t[color]);
+    const fill = color.startsWith("#") ? color : t[color];
     return v_flex()
       .relative()
       .id(`space-${w.id}`)
@@ -801,7 +798,7 @@ export default class Spaces extends View {
           .gap(9)
           .items_center()
           .when(Boolean(tree), el => el.pl(22).child(svg("mods/workspace-chrome/branch.svg").size(13).flex_none().text_color(t.dim)))
-          .when(!tree, el => el.child(h_flex().size(18).flex_none().rounded(5).bg(fill).items_center().justify_center().text_size(10.5).font_bold().text_color("#ffffff").child(spaceAvatar(w.name))))
+          .when(!tree, el => el.child(h_flex().size(18).flex_none().rounded(4).bg(fill).items_center().justify_center().text_size(11).font_bold().text_color(t.accent_foreground).child(spaceAvatar(w.name))))
           .child(div().flex_initial().min_w(SIDE_MIN).truncate().text_color(t.foreground).child(name))
           .child(g ? this.gitTail(g, tree, name, t) : div().flex_1())
           .when(kids > 0, (el) => el.child(this.foldButton(w, g.repo, kids, t)))
