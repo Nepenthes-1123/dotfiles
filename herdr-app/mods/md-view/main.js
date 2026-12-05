@@ -6,10 +6,15 @@
 
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, TextView } from "gpui-base";
-import { exec, hc, readTextFile, focused, panes, spaces, run, notify, props, closeOverlay, theme, window } from "herdr";
+import { exec, hc, readTextFile, focused, panes, spaces, run, notify, props, closeOverlay, theme, window, settings } from "herdr";
 
 const VISIBLE = 14;
 const ROW = 28;
+
+// 選んでいる行の花びら (DESIGN.md の選択の印)。Nerd Font の字形で UI のフォントには無いので端末のフォントで描き、
+// 行の作りを変えないよう左の余白に重ねる
+const petal = (t) => div().absolute().left(3).top(0).bottom(0).flex().items_center()
+  .child(div().font_family(settings().font_family ?? "JetBrains Mono").text_size(14).text_color(t.accent).child("\u{f1885}"));
 // 保存を拾う間隔。watchFolder は手元のマシンしか見られず、WSL のファイルを読むので読み比べる
 const POLL = 1000;
 
@@ -327,16 +332,18 @@ export default class MdView extends View {
     const shown = rows.slice(start, start + VISIBLE);
     const row = (e, i) => h_flex()
       .id(`md-${e.path}`)
+      .relative()
       .mx(4)
-      .px(10)
+      .pl(16)
+      .pr(10)
       .h(ROW)
       .flex_none()
       .gap(8)
       .items_center()
       .rounded(8)
       .cursor_pointer()
-      .when(start + i === this.at, (el) => el.bg(t.hover))
-      .hover((s) => s.bg(t.hover))
+      .when(start + i === this.at, (el) => el.bg(t.selected).child(petal(t)))
+      .when(start + i !== this.at, (el) => el.hover((s) => s.bg(t.hover)))
       .on_click(() => this.open(e))
       .child(div().flex_none().text_color(t.foreground).child(basename(e.label)))
       .child(div().flex_1().min_w(0).truncate().text_size(11).text_color(t.dim).child(dirname(e.label) === e.label ? "" : dirname(e.label)))

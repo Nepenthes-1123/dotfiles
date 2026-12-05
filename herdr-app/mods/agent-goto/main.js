@@ -6,7 +6,7 @@
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
-import { agents, panes, spaces, run, theme, props, closeOverlay } from "herdr";
+import { agents, panes, spaces, run, theme, props, closeOverlay, settings } from "herdr";
 
 const RANK = { blocked: 0, done: 1, working: 2, idle: 3, unknown: 4 };
 // 画面に出す言葉 (needs you・finished) でも引けるようにする
@@ -16,6 +16,11 @@ const LABEL = { blocked: "needs you", done: "finished" };
 const FILTERS = [["a", null, "all"], ["b", "blocked", "blocked"], ["w", "working", "working"], ["i", "idle", "idle"], ["d", "done", "done"]];
 const VISIBLE = 12;
 const ROW = 44;
+
+// 選んでいる行の花びら (DESIGN.md の選択の印)。Nerd Font の字形で UI のフォントには無いので端末のフォントで描き、
+// 行の作りを変えないよう左の余白に重ねる
+const petal = (t) => div().absolute().left(3).top(0).bottom(0).flex().items_center()
+  .child(div().font_family(settings().font_family ?? "JetBrains Mono").text_size(14).text_color(t.accent).child("\u{f1885}"));
 
 function entries() {
   const tabs = new Map();
@@ -142,16 +147,18 @@ export default class AgentGoto extends View {
       const on = start + i === this.at;
       return h_flex()
         .id(`goto-${e.terminal}`)
+        .relative()
         .mx(4)
-        .px(10)
+        .pl(16)
+        .pr(10)
         .h(ROW)
         .flex_none()
         .rounded(8)
         .gap(10)
         .items_center()
         .cursor_pointer()
-        .when(on, (el) => el.bg(t.hover))
-        .hover((s) => s.bg(t.hover))
+        .when(on, (el) => el.bg(t.selected).child(petal(t)))
+        .when(!on, (el) => el.hover((s) => s.bg(t.hover)))
         .on_click(() => this.go(e))
         .child(this.glyph(t, e.status))
         .child(

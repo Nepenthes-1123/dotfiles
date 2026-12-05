@@ -13,10 +13,16 @@
 //   - 文字の大きさを DESIGN.md の 11・12・13・15 にそろえる
 //   - 行の高さと角丸を DESIGN.md (1 行は 28、2 行は 44、見出しは 30、角丸 8) にそろえる
 //   - 入力欄を DESIGN.md (角丸 9 の枠で塗らない、ふだんは border) にそろえる
+//   - 選んでいる行を DESIGN.md (selected と頭の花びら) にそろえる
 
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, Scrollbar } from "gpui-base";
-import { run, props, closeOverlay, theme, spaces, panes, terminals, exec, home, appHome, readTextFile, notify } from "herdr";
+import { run, props, closeOverlay, theme, spaces, panes, terminals, exec, home, appHome, readTextFile, notify, settings } from "herdr";
+
+// 選んでいる行の花びら (DESIGN.md の選択の印)。Nerd Font の字形で UI のフォントには無いので端末のフォントで描き、
+// 行の作りを変えないよう左の余白に重ねる
+const petal = (t) => div().absolute().left(3).top(0).bottom(0).flex().items_center()
+  .child(div().font_family(settings().font_family ?? "JetBrains Mono").text_size(14).text_color(t.accent).child("\u{f1885}"));
 
 const FOLDERS_FILE = `${appHome()}/mods/gwt-worktree/folders.json`;
 const FIELDS = ["branch", "from", "folder"];
@@ -496,13 +502,15 @@ export default class Worktree extends View {
       const there = spaceOf(c.path, all, this.on, spaceList, paneList);
       return v_flex()
         .id(`wt-${i}`)
+        .relative()
         .flex_none()
         .h(44)
-        .px(10)
+        .pl(16)
+        .pr(10)
         .justify_center()
         .rounded(8)
         .cursor_pointer()
-        .when(on, (el) => el.bg(t.selected))
+        .when(on, (el) => el.bg(t.selected).child(petal(t)))
         .when(!on, (el) => el.hover((s) => s.bg(t.hover)))
         .on_click((_e, cx) => this.opening ? this.open(c) : this.pick(c, cx))
         .child(
@@ -565,13 +573,15 @@ export default class Worktree extends View {
     const row = (id, on, text, note) =>
       h_flex()
         .id(id)
+        .relative()
         .flex_none()
         .h(28)
-        .px(10)
+        .pl(16)
+        .pr(10)
         .gap(8)
         .items_center()
         .rounded(8)
-        .when(on, (r) => r.bg(t.selected))
+        .when(on, (r) => r.bg(t.selected).child(petal(t)))
         .child(div().flex_1().min_w(0).truncate().text_color(t.foreground).child(text))
         .child(div().flex_none().text_size(11).text_color(t.dim).child(note));
     let target = "";

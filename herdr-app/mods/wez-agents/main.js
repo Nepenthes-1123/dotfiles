@@ -9,6 +9,7 @@
 //   - 行の高さと角丸を DESIGN.md (1 行は 28、2 行は 44、見出しは 30、角丸 8) にそろえる
 //   - アイコンのボタンを DESIGN.md (26 の正方形・角丸 8、触れるとはにかみ) にそろえる
 //   - 小さなバッジと状態の印を DESIGN.md (バッジはピル形、印は丸 7・線の丸・回るアイコン) にそろえる
+//   - 選んでいる行を DESIGN.md (selected と頭の花びら) にそろえる
 
 import { View, div, image, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
@@ -16,6 +17,11 @@ import { agents, terminals, panes, focused, spaces, run, theme, shared, setShare
 
 // LEADER f のラベル。wez-status が shared("jump") に { labels: { "<種類>:<id>": "a" }, typed } を置く。
 // 打ちかけのラベルに合わないものは出さない。行の作りを変えないよう、左端に重ねて描く
+// 選んでいる行の花びら (DESIGN.md の選択の印)。Nerd Font の字形で UI のフォントには無いので端末のフォントで描き、
+// 行の作りを変えないよう左の余白に重ねる
+const petal = (t) => div().absolute().left(3).top(0).bottom(0).flex().items_center()
+  .child(div().font_family(settings().font_family ?? "JetBrains Mono").text_size(14).text_color(t.accent).child("\u{f1885}"));
+
 function jumpBadge(key) {
   const jump = shared("jump");
   const label = jump?.labels?.[key];
@@ -222,8 +228,8 @@ export default class Agents extends View {
       .gap(0)
       .items_center()
       .text_size(13)
-      .when(on, (el) => el.bg(t.raised))
-      .hover((s) => s.bg(t.hover))
+      .when(on, (el) => el.bg(t.selected).child(petal(t)))
+      .when(!on, (el) => el.hover((s) => s.bg(t.hover)))
       .on_click(() => (this.listed.has(k.address) ? run("pane.focus", { terminal: k.address }) : this.peek(k.address)))
       .children(s.lines.map(l => div().self_start().mt(-4).w(9).h(17).mr(4).flex_none()
         .when(Boolean(l), el => el.border_l(1.5).border_color(t.input))
@@ -391,15 +397,16 @@ export default class Agents extends View {
       return h_flex()
         .id(`ag-${a.address}`)
         .relative()
-        .px(8)
+        .pl(16)
+        .pr(8)
         .h(28)
         .flex_none()
         .rounded(8)
         .items_center()
         .gap(9)
-        .when(a.focused, (el) => el.bg(t.selected))
+        .when(a.focused, (el) => el.bg(t.selected).child(petal(t)))
+        .when(!a.focused, (el) => el.hover((s) => s.bg(t.hover)))
         .cursor_pointer()
-        .hover((s) => s.bg(t.hover))
         .on_hover((on, cx) => {
           if (on) this.hovered = a.address;
           else if (this.hovered === a.address) this.hovered = null;
