@@ -496,11 +496,12 @@ export default class Agents extends View {
                 .items_center()
                 .justify_center()
                 .rounded(8)
-                .text_color(t.dim)
-                .hover((s) => s.bg(t.hover).text_color(t.accent))
+                .hover((s) => s.bg(t.hover))
+                // hover の text_color は子の svg に届かない (herdr-app 0.1.20) ので、触れているボタンを覚えて svg に色を付ける
+                .on_hover((on, cx) => { if (on) this.hot = "ag-sort"; else if (this.hot === "ag-sort") this.hot = null; cx.notify(); })
                 .on_click(() => openOverlay({ mod: "wez-agents", kind: "popup", width: 200, height: 140, props: { sortMenu: true } }))
                 .tooltip(`Sort agents: ${sort.label}`)
-                .child(svg(`mods/workspace-chrome/${sort.icon}.svg`).size(14)),
+                .child(svg(`mods/workspace-chrome/${sort.icon}.svg`).size(14).text_color(this.hot === "ag-sort" ? t.accent : t.dim)),
             ),
         ),
       )

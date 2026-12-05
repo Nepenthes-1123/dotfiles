@@ -170,7 +170,8 @@ export default class Tabs extends View {
           .child(SPARKLE[Math.floor((Date.now() - spark) / SPARKLE_MS)] ?? " ")))
         .when(spark === undefined && c.status === "working", el => el.child(svg("mods/workspace-chrome/spinner.svg").size(12).flex_none().text_color(t.working).spin(900)))
         .when(spark === undefined && (c.status === "blocked" || c.status === "done"), el => el.child(div().size(7).rounded(999).bg(t[c.status])))
-        .when(c.active, el => el.child(div().id(`close-${c.id}`).size(18).flex().items_center().justify_center().rounded(4).text_color(t.dim).hover(s => s.bg(t.hover).text_color(t.accent)).on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); run("tab.close", { id: c.id }); }).child(svg("mods/pane/close.svg").size(12))))
+        // hover の text_color は子の svg に届かない (herdr-app 0.1.20) ので、触れているボタンを覚えて svg に色を付ける
+        .when(c.active, el => el.child(div().id(`close-${c.id}`).size(18).flex().items_center().justify_center().rounded(4).hover(s => s.bg(t.hover)).on_hover((on, cx) => { if (on) this.hot = `close-${c.id}`; else if (this.hot === `close-${c.id}`) this.hot = null; cx.notify(); }).on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); run("tab.close", { id: c.id }); }).child(svg("mods/pane/close.svg").size(12).text_color(this.hot === `close-${c.id}` ? t.accent : t.dim))))
         .children(jumpBadge(`tab:${c.id}`));
     };
     const root = layout(), sidebar = find(root, "sidebar"), w = window();

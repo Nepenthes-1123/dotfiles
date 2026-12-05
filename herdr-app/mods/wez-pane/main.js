@@ -70,13 +70,14 @@ export default class Pane extends View {
       .items_center()
       .justify_center()
       .rounded(8)
-      .text_color(t.dim)
-      .hover((s) => s.bg(t.hover).text_color(t.accent))
+      .hover((s) => s.bg(t.hover))
+      // hover の text_color は子の svg に届かない (herdr-app 0.1.20) ので、触れているボタンを覚えて svg に色を付ける
+      .on_hover((on, cx) => { if (on) this.hot = id; else if (this.hot === id) this.hot = null; cx.notify(); })
       .on_click((_e, cx) => {
         cx.stop_propagation();
         run(command, args);
       })
-      .child(svg(`mods/pane/${icon}.svg`).size(14));
+      .child(svg(`mods/pane/${icon}.svg`).size(14).text_color(this.hot === id ? t.accent : t.dim));
   }
 
   render(cx) {
@@ -100,7 +101,7 @@ export default class Pane extends View {
       .when(!bottom, el => el.border_b(1))
       .border_color(t.border)
       .text_size(12)
-      .on_hover((hovered, cx) => { this.hovered = hovered; cx.notify(); })
+      .on_hover((hovered, cx) => { this.hovered = hovered; if (!hovered) this.hot = null; cx.notify(); })
       .on_click(() => run("pane.focus", { pane }))
       .when(Boolean(pic), (el) => el.child(pic))
       .child(div().flex_none().truncate().max_w(260).font_medium().text_color(t.foreground).child(name))
