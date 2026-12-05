@@ -16,8 +16,9 @@ function jumpBadge(key) {
   const jump = shared("jump");
   const label = jump?.labels?.[key];
   if (!label || !label.startsWith(jump.typed ?? "")) return [];
+  const t = theme();
   return [div().absolute().left(2).top(0).bottom(0).flex().items_center()
-    .child(div().px(4).h(16).flex().items_center().rounded(4).bg("#f59574").text_color("#18131e").text_size(11).font_bold().child(label))];
+    .child(div().px(4).h(16).flex().items_center().rounded(4).bg(t.ansi3).text_color(t.accent_foreground).text_size(11).font_bold().child(label))];
 }
 
 function find(node, id) {
