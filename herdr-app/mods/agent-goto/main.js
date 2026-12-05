@@ -211,7 +211,7 @@ export default class AgentGoto extends View {
       .child(
         h_flex().h(36).flex_none().px(10).gap(8).items_center().rounded(9).border_1().border_color(this.searching ? t.accent : t.border).bg(t.background)
           .child(svg("mods/workspace-chrome/search.svg").size(15).text_color(t.dim))
-          .child(Input.new(this.input).flex_1().h_full().text_size(12.8).text_color(t.foreground)),
+          .child(Input.new(this.input).flex_1().h_full().text_size(13).text_color(t.foreground)),
       )
       .child(
         v_flex()

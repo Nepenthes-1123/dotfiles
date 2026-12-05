@@ -10,6 +10,7 @@
 //   - 削除のとき、マージ済みならブランチも消せる (b で切り替える)
 //   - 作成のとき、元にするブランチ (from) と置き場所 (folder) を指定できる。置き場所の候補は
 //     このフォルダの folders.json に書く
+//   - 文字の大きさを DESIGN.md の 11・12・13・15 にそろえる
 
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, Scrollbar } from "gpui-base";
@@ -511,7 +512,7 @@ export default class Worktree extends View {
             .when(Boolean(there), (el) => el.child(div().flex_none().text_size(11).text_color(t.accent).child("open")))
             .when(!there && c.at > 0, (el) => el.child(div().flex_none().text_size(11).text_color(t.dim).child(ago(c.at)))),
         )
-        .child(div().truncate().text_size(11.5).text_color(t.dim).child(tilde(c.path, this.userHome ?? "")));
+        .child(div().truncate().text_size(11).text_color(t.dim).child(tilde(c.path, this.userHome ?? "")));
     };
     const count = rows.length === all.length ? `${all.length} checkouts` : `${rows.length}/${all.length} checkouts`;
     return v_flex()
@@ -591,7 +592,7 @@ export default class Worktree extends View {
       .child(label("folder"))
       .child(box("folder"))
       .child(v_flex().children(list))
-      .child(div().truncate().text_size(11.5).text_color(t.muted).child(target));
+      .child(div().truncate().text_size(11).text_color(t.muted).child(target));
   }
 
   render(cx) {

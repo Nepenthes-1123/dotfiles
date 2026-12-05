@@ -8,6 +8,7 @@
 //   - タブとパネルのボタンをピル形にし、選んだタブを枠と raised ではなく selected で色づける (DESIGN.md)
 //   - ボタンに触れたときの文字色を foreground から accent にする (DESIGN.md のはにかみ)
 //   - エージェントが終わった瞬間に、タブの状態の印の場所で星をまたたかせる (DESIGN.md のきらめき)
+//   - 文字の大きさを DESIGN.md の 11・12・13・15 にそろえる
 
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex, ScrollHandle } from "gpui-base";
@@ -145,7 +146,7 @@ export default class Tabs extends View {
       const program = lead?.program;
       const name = label(c, lead);
       const spark = this.sparks.get(c.id);
-      return h_flex().id(`tab-${c.id}`).relative().h(29).px(12).gap(7).rounded(999).items_center().flex_none().text_size(12.8)
+      return h_flex().id(`tab-${c.id}`).relative().h(29).px(12).gap(7).rounded(999).items_center().flex_none().text_size(13)
         // A rename or status dot on this or an earlier tab can push the active one out.
         .when(i <= active, el => el.on_size_change((_size, cx) => { this.scroll.scroll_to_item(active); cx.notify(); }))
         .bg(c.active ? t.selected : t.chrome).text_color(c.active ? t.foreground : t.muted)
