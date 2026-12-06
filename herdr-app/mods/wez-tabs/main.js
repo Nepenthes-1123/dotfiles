@@ -6,10 +6,10 @@
 //   - LEADER f のラベルジャンプのラベルを、タブの左端に描く
 //   - ズーム中のタブの印を「 Z」から Nerd Font の虫眼鏡 (WezTerm の 🔍) にする
 //   - タブとパネルのボタンをピル形にし、選んだタブを枠と raised ではなく selected で色づける (DESIGN.md)
-//   - ボタンに触れたときの文字色を foreground から accent にする (DESIGN.md のはにかみ)
+//   - ボタンに触れたときの文字色を foreground から accent にする (DESIGN.md の「反応と動き」)
 //   - エージェントが終わった瞬間に、タブの状態の印の場所で星をまたたかせる (DESIGN.md のきらめき)
 //   - 文字の大きさを DESIGN.md の 11・12・13・15 にそろえる
-//   - アイコンのボタンを DESIGN.md (26 の正方形・角丸 8、触れるとはにかみ) にそろえる
+//   - アイコンのボタンを DESIGN.md (26 の正方形・角丸 8、触れると文字が accent) にそろえる
 //   - 小さなバッジと状態の印を DESIGN.md (バッジはピル形、印は丸 7・線の丸・回るアイコン) にそろえる
 
 import { View, div, svg, image } from "gpui-kit";

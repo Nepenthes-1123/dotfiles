@@ -2,7 +2,7 @@
 // level, icon, action }); replace this mod to restyle them all. Click to
 // run its action (e.g. go to the agent) and dismiss it.
 //
-// herdr-app 0.1.20 の同梱 toast mod (Apache-2.0) を複製し、DESIGN.md の「通知はふわっと現れて、ふわっと消える」に合わせたもの。
+// herdr-app 0.1.20 の同梱 toast mod (Apache-2.0) を複製し、DESIGN.md の「通知はゆっくり現れて、ゆっくり消える」に合わせたもの。
 // レイアウトの `"toast": "sakura-toast"` で同梱版の代わりに使う。
 // 同梱版からの変更 (本家の更新を取り込むときに見比べる箇所):
 //   - 現れるときと消えるときに、透明度をゆっくり変える
