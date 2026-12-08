@@ -15,6 +15,10 @@ if [[ -x "${VOLTA_HOME:-${HOME}/.volta}/bin/node" && ",${MISE_DISABLE_TOOLS}," !
   export MISE_DISABLE_TOOLS="node${MISE_DISABLE_TOOLS:+,${MISE_DISABLE_TOOLS}}"
 fi
 
+## ~/.local/bin を PATH に載せる
+# mise の shims より先に足すことで、shims が前に来る (mise のツールが優先される)。
+path=("${HOME}/.local/bin" $path)
+
 ## mise の shims を PATH に載せる (ログインシェル用)
 # .zshrc は対話シェルのときだけ読まれるため、WezTerm (shell.lua) や herdr 連携が使う
 # `zsh -l -c` では .zsh.d/mise.zsh の `mise activate zsh` が走らず、mise のツールが見つからない。
