@@ -171,6 +171,7 @@ wezterm/.wezterm/assets/
 !claude/statusline-command.sh
 !claude/skills/herdr-app/SKILL.md
 !claude/skills/hc/SKILL.md
+!claude/skills/hunk-review/SKILL.md
 
 # WSL セッティング (雛形のみ。実際の .wslconfig は PC ごとに置く)
 !wsl/.wslconfig.example
