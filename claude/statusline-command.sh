@@ -14,7 +14,7 @@ glyph() {
 }
 
 CAP_L=$(glyph e0b6)
-SEP=$(glyph e0b0)
+CAP_R=$(glyph e0b4)
 ELLIPSIS=$(glyph 2026)
 BRANCH_GLYPH=$(glyph e0a0)
 DIR_GLYPH=$(glyph f07b)
@@ -38,17 +38,16 @@ SYM_DIVERGED=$(glyph f443)
 LIMIT_GLYPH=$(glyph f463)
 LIMIT_WARN_PERCENTAGE=80
 
-# sakura パレット (R;G;B)
-C_TRUNK='122;82;46'
-C_GREEN='65;175;26'
-C_BRIGHT_PINK='255;101;253'
-C_PURPLE='152;146;241'
-C_GRAY='153;142;172'
-C_RED='213;35;112'
-C_WHITE='238;238;238'
-C_DARK='36;36;46'
-# sakura パレットに青系の色が無いため、OS アイコン用に CSS の skyblue (#87ceeb) を足している
-C_SKY='135;206;235'
+# sakura パレット (R;G;B)。名前と値は starship.toml の palettes.sakura と同じ
+C_FOREGROUND='253;250;248'
+C_ACCENT_FOREGROUND='29;25;27'
+C_ROOT='58;50;54'
+C_TRUNK='96;76;84'
+C_LEAF='169;207;143'
+C_BLOSSOM='240;176;200'
+C_BLOSSOM_DEEP='233;147;182'
+# herdr-app/DESIGN.md の注意の色 (端末の 3 番)
+C_WARNING='227;193;138'
 
 RESET=$'\033[0m'
 fgc() { printf '\033[38;2;%sm' "$1"; }
@@ -66,10 +65,10 @@ out=""
 prev_bg=""
 width=0
 
-# $1=背景色 $2=文字色 $3=本文。直前の背景色から新しい背景色へ Powerline 区切りでつなぐ
+# $1=背景色 $2=文字色 $3=本文。直前の背景色から新しい背景色へ丸いつなぎ目でつなぐ
 segment() {
   if [ -n "$prev_bg" ]; then
-    out+="$(fgc "$prev_bg")$(bgc "$1")${SEP}"
+    out+="$(fgc "$prev_bg")$(bgc "$1")${CAP_R}"
   else
     out+="$(fgc "$1")${CAP_L}"
   fi
@@ -183,32 +182,34 @@ render() {
   prev_bg=""
   width=0
 
-  [ "$1" -lt 1 ] && segment "$C_SKY" "$C_DARK" " ${OS_GLYPH} "
+  # starship と同じく左を地面として根 → 幹 → 葉 → 花と色を並べる。ただし並びは starship と違い、
+  # 色は意味ではなく位置で決める (git は starship では葉、ここでは花)
+  [ "$1" -lt 1 ] && segment "$C_ROOT" "$C_FOREGROUND" " ${OS_GLYPH} "
 
   # Claude Code は COLUMNS とは別に左右の余白を取り、その幅は公開されていないため、下の省略でも
   # はみ出すことがある。切れても困らないよう、コンテキストと使用量上限を左寄りに置く
-  [ -n "$used" ] && segment "$C_PURPLE" "$C_DARK" " ctx ${used}% "
+  [ -n "$used" ] && segment "$C_TRUNK" "$C_FOREGROUND" " ctx ${used}% "
 
   if [ -n "$limits" ]; then
     if [ "${five_hour:-0}" -ge "$LIMIT_WARN_PERCENTAGE" ] || [ "${seven_day:-0}" -ge "$LIMIT_WARN_PERCENTAGE" ] \
       || [ "${spend:-0}" -ge "$LIMIT_WARN_PERCENTAGE" ]; then
-      segment "$C_RED" "$C_WHITE" " ${LIMIT_GLYPH} ${limits} "
+      segment "$C_WARNING" "$C_ACCENT_FOREGROUND" " ${LIMIT_GLYPH} ${limits} "
     else
-      segment "$C_GRAY" "$C_DARK" " ${LIMIT_GLYPH} ${limits} "
+      segment "$C_TRUNK" "$C_FOREGROUND" " ${LIMIT_GLYPH} ${limits} "
     fi
   fi
 
-  [ -n "$model" ] && [ "$1" -lt 2 ] && segment "$C_BRIGHT_PINK" "$C_DARK" " ${model} "
+  [ -n "$model" ] && [ "$1" -lt 2 ] && segment "$C_LEAF" "$C_ACCENT_FOREGROUND" " ${model} "
 
-  [ -n "$git_text" ] && segment "$C_GREEN" "$C_DARK" "$git_text"
+  [ -n "$git_text" ] && segment "$C_BLOSSOM" "$C_ACCENT_FOREGROUND" "$git_text"
 
   if [ "$1" -lt 3 ]; then
-    segment "$C_TRUNK" "$C_WHITE" " ${DIR_GLYPH} ${dir} "
+    segment "$C_BLOSSOM_DEEP" "$C_ACCENT_FOREGROUND" " ${DIR_GLYPH} ${dir} "
   else
-    segment "$C_TRUNK" "$C_WHITE" " ${DIR_GLYPH} ${short_dir} "
+    segment "$C_BLOSSOM_DEEP" "$C_ACCENT_FOREGROUND" " ${DIR_GLYPH} ${short_dir} "
   fi
 
-  out+="${RESET}$(fgc "$prev_bg")${SEP}${RESET}"
+  out+="${RESET}$(fgc "$prev_bg")${CAP_R}${RESET}"
   width=$((width + 1))
 }
 
