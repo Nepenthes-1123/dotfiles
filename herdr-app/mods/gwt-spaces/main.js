@@ -23,6 +23,7 @@
 //   - 行の高さと角丸を DESIGN.md (1 行は 28、2 行は 44、見出しは 30、角丸 8) にそろえる
 //   - アイコンのボタンを DESIGN.md (26 の正方形・角丸 8、触れると文字が accent) にそろえる
 //   - 小さなバッジと状態の印を DESIGN.md (バッジはピル形、印は丸 7・線の丸・回るアイコン) にそろえる
+//   - マシンの見出しが出ていないとき (リモートのマシンが無いとき) は、畳んだ状態があっても 60 秒ごとの見直しを止めない
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, ScrollHandle } from "gpui-base";
@@ -238,9 +239,13 @@ export default class Spaces extends View {
       this.ready[m.name] = ready;
     }
     if (window().active) {
+      // マシンの見出しはリモートのマシンがあるときだけ描くので、無いときは畳んだ状態が画面に表れない。
+      // 以前畳んだ状態が残っていても、見えないまま見直しを止めないようにする
+      const grouped = sp.some((s) => s.machine) || this.machines.length > 0 || Object.keys(this.reconnecting).length > 0;
       for (const k of keys) {
         const asks = this.git[k] || this.unsure.has(k);
-        if (asks && !this.folded.has(JSON.parse(k)[0]) && now - (this.checked[k] ?? 0) > FALLBACK) due.add(k);
+        const hidden = grouped && this.folded.has(JSON.parse(k)[0]);
+        if (asks && !hidden && now - (this.checked[k] ?? 0) > FALLBACK) due.add(k);
       }
     }
     return due;
