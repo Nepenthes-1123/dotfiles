@@ -27,6 +27,84 @@
   },
   "window_blur": true,
   "terminal_opacity": 0,
+  "options": {
+    "pane_gaps": {
+      "kind": "choice",
+      "label": "ペインの間隔",
+      "description": "分割したペインどうしと、画面の端との間隔。",
+      "default": "4",
+      "choices": [
+        { "value": "0", "label": "なし" },
+        { "value": "4", "label": "4" },
+        { "value": "8", "label": "8" },
+        { "value": "12", "label": "12" }
+      ],
+      "set": {
+        "0": {
+          "work-body": { "padding": 0, "gap": 0 },
+          "main": { "content": { "pane": { "gap": 0 } } }
+        },
+        "8": {
+          "work-body": { "padding": 8, "gap": 8 },
+          "main": { "content": { "pane": { "gap": 8 } } }
+        },
+        "12": {
+          "work-body": { "padding": 12, "gap": 12 },
+          "main": { "content": { "pane": { "gap": 12 } } }
+        }
+      }
+    },
+    "pane_radius": {
+      "kind": "choice",
+      "label": "ペインの角",
+      "default": "6",
+      "choices": [
+        { "value": "0", "label": "角" },
+        { "value": "6", "label": "6" },
+        { "value": "10", "label": "10" }
+      ],
+      "set": {
+        "0": { "main": { "content": { "pane": { "radius": 0 } } } },
+        "10": { "main": { "content": { "pane": { "radius": 10 } } } }
+      }
+    },
+    "pane_opacity": {
+      "kind": "choice",
+      "label": "ペインの背景",
+      "description": "ペインの背景の濃さ。薄くするほど後ろが透ける。",
+      "default": "65",
+      "choices": [
+        { "value": "65", "label": "65%" },
+        { "value": "80", "label": "80%" },
+        { "value": "100", "label": "透けない" }
+      ],
+      "set": {
+        "80": { "main": { "content": { "pane": { "background": "#1d191bcc" } } } },
+        "100": { "main": { "content": { "pane": { "background": "#1d191bff" } } } }
+      }
+    },
+    "focus_width": {
+      "kind": "choice",
+      "label": "フォーカス枠の太さ",
+      "default": "1",
+      "choices": [
+        { "value": "1", "label": "1" },
+        { "value": "2", "label": "2" }
+      ],
+      "set": {
+        "2": { "main": { "content": { "pane": { "focus": { "width": 2, "color": "accent" } } } } }
+      }
+    },
+    "status_row": {
+      "kind": "switch",
+      "label": "下のステータス行",
+      "description": "画面の一番下に、herdr 標準のステータス行を出す。",
+      "default": false,
+      "set": {
+        "on": { "status": { "hidden": false } }
+      }
+    }
+  },
   "children": [
     {
       "id": "sidebar",

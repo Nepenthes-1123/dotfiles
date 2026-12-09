@@ -37,7 +37,7 @@ herdr-app はそれを This computer として使う (`settings.json` の `"wsl"
 | `settings.json` | フォント・行の高さ・テーマ | `.wezterm.lua` |
 | `themes/sakura.json` | Sakura の配色。端末の 16 色と UI の色をそろえた herdr-app だけの色で、WezTerm の Sakura (iTerm2-Color-Schemes) とは違う。決まりは `DESIGN.md` | `color_scheme`、`colors.lua` |
 | `DESIGN.md` | 見た目の決まり (色・形・反応と動き・記号)。mod を書くときに合わせる | (新規) |
-| `layouts/wezterm.json` | 下にタブバーと右ステータス、サイドバーは細いレールで始める、非アクティブペーンを暗く、背景の透過、通知は `sakura-toast` で描く | `format.lua`、`background.lua` |
+| `layouts/wezterm.json` | 下にタブバーと右ステータス、サイドバーは細いレールで始める、非アクティブペーンを暗く、背景の透過、通知は `sakura-toast` で描く。ペインの間隔・角・背景の濃さ・フォーカス枠の太さ・下のステータス行は Settings → Look で選べる (選んだ値は `settings.json` の `layouts.wezterm`) | `format.lua`、`background.lua` |
 | `mods/wez-status/` | 右ステータス (モード表示と時刻)、LEADER モード (`leader.json`)、リサイズモード、デタッチ、ラベルジャンプ (`LEADER f`)、サイドバーの折りたたみ、ワークツリーのダイアログを開く | `status.lua`、`leader`、`key_tables.resize_pane` |
 | `mods/wez-tabs/` | 下のタブバー。同梱の `tabs` mod の複製で、最小化・最大化・閉じるのボタンを描かない (`Alt+F4`・`Win+↑`/`↓`・タブバーのダブルクリックで代わりになる)。ズーム中のタブには Nerd Font の虫眼鏡を出す。タブはピル形で、選んだタブを桜色で色づける。エージェントの作業が終わった瞬間に、タブの状態の印の場所で星が一度またたく。ラベルジャンプのラベルも描く | `window_decorations = "RESIZE"` |
 | `mods/wez-pane/` | ペーンのヘッダー。同梱の `pane` mod の複製で、ラベルジャンプのラベルを描く | (新規) |
