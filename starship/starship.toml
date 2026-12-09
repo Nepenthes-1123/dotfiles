@@ -4,66 +4,54 @@ palette = "sakura"
 add_newline = true
 command_timeout = 2000
 
-format = "[╭─](gray)[](root)$os[](fg:root bg:trunk)$hostname$directory$git_branch$git_status$time$nodejs$python$rust$golang$lua$line_break[╰─](gray)$status$character"
+# 左を地面として、根 (os) → 幹 (hostname・directory) → 葉 (git) → 花 (time・言語) と樹が生える順に並べる。
+# 各モジュールは直前の帯の色 (prev_bg) から丸いつなぎ目 (U+E0B4) で始まるので、表示されないモジュールがあってもつながる
+format = "[╭─](comment)$os$hostname$directory$git_branch$git_status$time$nodejs$python$rust$golang$lua[\ue0b4](fg:prev_bg)$line_break[╰─](comment)$status$character"
 
-# WezTerm の color_scheme = "Sakura" (iTerm2-Color-Schemes) と同じ配色
+# herdr-app/DESIGN.md の色から選ぶ
 [palettes.sakura]
-pink         = "#dd7bdc"
-bright_pink  = "#ff65fd"
-purple       = "#9892f1"
-green        = "#41af1a"
-bright_green = "#22e529"
-muted_green  = "#96ac8e" # grayと同等の彩度・明度に合わせた成功色(character用)
-red          = "#d52370"
-bright_red   = "#f41d99"
-muted_red    = "#ac8e9b" # grayと同等の彩度・明度に合わせた失敗色(character用)
-peach        = "#bc7053"
-root         = "#412d1b" # 根: 木質のグラデーション(os用)
-trunk        = "#7a522e" # 幹: 同上(hostname/directory用)
-gray         = "#998eac"
-white        = "#eeeeee"
-dark         = "#24242e" # selection_fg / cursor_fg: 明るい背景の上に乗せる文字色
+foreground        = "#fdfaf8"
+accent            = "#f0b0c8"
+accent_foreground = "#1d191b"
+comment           = "#7d7176"
+root              = "#3a3236" # 端末の 0 番
+trunk             = "#604c54" # chrome
+leaf              = "#a9cf8f" # 端末の 2 番
+blossom           = "#f0b0c8" # accent
+blossom_deep      = "#e993b6" # 端末の 5 番
+danger            = "#e67b8f"
+# danger を端末の背景 #1d191b に 15% で重ねた色 (DESIGN.md の小さなバッジの塗り)
+danger_badge      = "#3b282c"
 
-# hostname自身が矢印を持つことで、hostname非表示時(通常のローカルセッション)は
-# 矢印も一緒に消え、ディレクトリの幹(trunk)帯がそのまま始まる
 [os]
 disabled = false
-style = "bg:root fg:white"
-format = "[ $symbol ]($style)"
+format = "[\ue0b6](fg:root)[$symbol ](bg:root fg:foreground)"
 
 [os.symbols]
-Windows = ""
-Macos    = ""
-Linux    = ""
-Ubuntu   = ""
+Windows = "\uf17a" # fa-windows
+Macos    = "\uf179" # fa-apple
+Linux    = "\uf17c" # fa-linux
+Ubuntu   = "\uf17c" # fa-linux
 
 [hostname]
 ssh_only = true
-format = "[$hostname ]($style)[](fg:gray bg:trunk) "
-style = "bold gray"
+format = "[\ue0b4](fg:prev_bg bg:trunk)[ $hostname](bg:trunk fg:foreground)"
 
 [directory]
-style = "bg:trunk fg:white"
-format = "[ $path$read_only ]($style)"
+format = "[\ue0b4](fg:prev_bg bg:trunk)[ $path$read_only ](bg:trunk fg:foreground)"
 truncation_length = 3
 truncation_symbol = "…/"
 truncate_to_repo = false
 use_os_path_sep = false
-read_only = " "
-
-[time]
-disabled = false
-style = "bg:pink fg:dark"
-format = "[ $time ]($style)"
-time_format = "%H:%M:%S"
+read_only = " \uf023" # fa-lock
 
 [git_branch]
-format = "[$symbol$branch ](bg:green fg:dark)"
+format = "[\ue0b4](fg:prev_bg bg:leaf)[ $symbol$branch ](bg:leaf fg:accent_foreground)"
 
 [git_status]
-# 背景の green (#41af1a) の上で読める色は dark だけ (コントラスト比 5.39。ほかの色は 1.05〜2.46) のため、
-# 状態は色ではなく Nerd Font の記号 (Octicons) の形で区別する。記号は私用領域の文字なのでコードポイントで書く
-format = "[$all_status$ahead_behind](bg:green fg:dark)"
+# 若葉の上で読める文字色は accent_foreground だけなので、状態は色ではなく Nerd Font の記号 (Octicons) の形で区別する。
+# 記号は私用領域の文字なのでコードポイントで書く
+format = "[$all_status$ahead_behind](bg:leaf fg:accent_foreground)"
 conflicted = "\uf421 " # oct-alert
 ahead = "\uf431 " # oct-arrow_up
 behind = "\uf433 " # oct-arrow_down
@@ -75,44 +63,45 @@ staged = "\uf457 " # oct-diff_added
 renamed = "\uf45a " # oct-diff_renamed
 deleted = "\uf458 " # oct-diff_removed
 
+[time]
+disabled = false
+format = "[\ue0b4](fg:prev_bg bg:blossom)[ $time ](bg:blossom fg:accent_foreground)"
+time_format = "%H:%M:%S"
+
 [nodejs]
-style = "bg:bright_pink fg:dark"
-format = "[$symbol($version) ]($style)"
+format = "[\ue0b4](fg:prev_bg bg:blossom_deep)[ $symbol($version) ](bg:blossom_deep fg:accent_foreground)"
 
 [python]
 symbol = "\ue73c " # dev-python
-style = "bg:bright_pink fg:dark"
-format = "[$symbol($version) ]($style)"
+format = "[\ue0b4](fg:prev_bg bg:blossom_deep)[ $symbol($version) ](bg:blossom_deep fg:accent_foreground)"
 
 [rust]
 symbol = "\ue7a8 " # dev-rust
-style = "bg:bright_pink fg:dark"
-format = "[$symbol($version) ]($style)"
+format = "[\ue0b4](fg:prev_bg bg:blossom_deep)[ $symbol($version) ](bg:blossom_deep fg:accent_foreground)"
 
 [golang]
 symbol = "\ue724 " # dev-go
-style = "bg:bright_pink fg:dark"
-format = "[$symbol($version) ]($style)"
+format = "[\ue0b4](fg:prev_bg bg:blossom_deep)[ $symbol($version) ](bg:blossom_deep fg:accent_foreground)"
 
 [lua]
 symbol = "\ue620 " # seti-lua
-style = "bg:bright_pink fg:dark"
-format = "[$symbol($version) ]($style)"
+format = "[\ue0b4](fg:prev_bg bg:blossom_deep)[ $symbol($version) ](bg:blossom_deep fg:accent_foreground)"
 
+# 終了コードは危険の色の小さなバッジ (塗りは 15%、文字は危険の色) にする。
+# sigint_symbol の改行をバッジの外に出すため、左の端は format ではなく各記号に持たせる
 [status]
 disabled = false
-format = "[$symbol$status]($style) "
-style = "bold red"
+format = "$symbol[$status](bg:danger_badge fg:danger)[\ue0b4](fg:danger_badge) "
 # 既定の絵文字ではなく Nerd Font の記号を使う。私用領域の文字なのでコードポイントで書く
-symbol = "\uf467" # oct-x
-not_found_symbol = "\uf422" # oct-search
-not_executable_symbol = "\uf468" # oct-circle_slash
-signal_symbol = "\uf0e7" # fa-bolt
-sigint_symbol = "\n"
+symbol = "[\ue0b6](fg:danger_badge)[\uf467 ](bg:danger_badge fg:danger)" # oct-x
+not_found_symbol = "[\ue0b6](fg:danger_badge)[\uf422 ](bg:danger_badge fg:danger)" # oct-search
+not_executable_symbol = "[\ue0b6](fg:danger_badge)[\uf468 ](bg:danger_badge fg:danger)" # oct-circle_slash
+signal_symbol = "[\ue0b6](fg:danger_badge)[\uf0e7 ](bg:danger_badge fg:danger)" # fa-bolt
+sigint_symbol = "\n[\ue0b6](fg:danger_badge)"
 # sigint_symbol などシグナル・127・126 用の記号は、これが無いと使われない
 map_symbol = true
 recognize_signal_code = true
 
 [character]
-success_symbol = "[](muted_green)"
-error_symbol = "[](muted_red)"
+success_symbol = "[\uf0da](accent)" # fa-caret_right
+error_symbol = "[\uf0da](danger)" # fa-caret_right
