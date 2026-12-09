@@ -172,6 +172,7 @@ wezterm/.wezterm/assets/
 !claude/skills/herdr-app/SKILL.md
 !claude/skills/hc/SKILL.md
 !claude/skills/hunk-review/SKILL.md
+!claude/skills/gtodo/SKILL.md
 
 # WSL セッティング (雛形のみ。実際の .wslconfig は PC ごとに置く)
 !wsl/.wslconfig.example
