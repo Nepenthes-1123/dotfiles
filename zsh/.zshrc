@@ -5,8 +5,10 @@ ZSH_PRIORITIES_CONF="${ZSH_CONFS_DIR}/priorities.conf"
 
 ## カラー設定
 # completion.zsh の補完候補の色 (list-colors) が LS_COLORS を使うため、.zsh.d より先に設定する
-export LSCOLORS=ExFxCxdxBxegedabagacad
-export LS_COLORS='di=01;34:ln=01;35:so=01;32:ex=01;31:bd=46;34:cd=43;34:su=41;30:sg=46;30:tw=42;30:ow=43;30'
+# 端末の 16 色の番号で書き、herdr-app/DESIGN.md の意味の色に合わせる (紅=危険・若葉=実行できる・山吹=注意)。
+# 危険・注意も背景は塗らず文字の色だけにする。LSCOLORS (macOS の ls) は LS_COLORS と同じ割り当て
+export LSCOLORS=ExgxfxdxCxdxdxbxbxDxDx
+export LS_COLORS='di=01;34:ln=36:so=35:pi=33:ex=01;32:bd=33:cd=33:su=31:sg=31:tw=01;33:ow=01;33'
 export ZLS_COLORS=$LS_COLORS
 
 # Load ${ZSH_CONFS} in ${ZSH_PRIORITIES_CONF}
