@@ -5,6 +5,10 @@
 [[ -r $HOME/.zsh/zsh-autosuggestions/zsh-autosuggestions.zsh ]] && source $HOME/.zsh/zsh-autosuggestions/zsh-autosuggestions.zsh
 
 ### other-plugins
+# 配色は herdr-app/DESIGN.md に合わせる。選んだ行は selected (#f0b0c830) を端末の背景に重ねた色、印は花 (U+F1885)
+export FZF_DEFAULT_OPTS="--color=bg+:#45353c,fg+:#fdfaf8,hl:#f0b0c8,hl+:#f0b0c8,info:#bdb2ad,prompt:#f0b0c8,pointer:#f0b0c8,marker:#a9cf8f,spinner:#f0b0c8,header:#bdb2ad,border:#604c54,label:#bdb2ad,query:#fdfaf8,gutter:-1 --pointer="$'\U000f1885'
+# fzf-tab は既定では FZF_DEFAULT_OPTS を読まない
+zstyle ':fzf-tab:*' use-fzf-default-opts yes
 if command -v fzf >/dev/null 2>&1; then
   source <(fzf --zsh)
 fi
