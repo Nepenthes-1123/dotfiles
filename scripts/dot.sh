@@ -20,7 +20,7 @@ usage() {
 使い方: scripts/dot.sh <command>
 
   setup      新しい環境を構築する (packages → assets → herdr-app → link → mise → herdr-core → zsh-plugins → gitconfig → chsh → gh → status)
-  update     インストール済みのものを更新する
+  update     足りないものを入れてリンクを張り、インストール済みのものを更新する
   link       scripts/links.conf のリンクを作成する (既存の実ファイルは .bak.<日時> に退避)
   status     各リンクの状態を表示する (すべて正常なら終了コード 0)
   prune [-n|--dry-run]
@@ -37,7 +37,7 @@ Windows 側は GUI アプリ (WezTerm / VSCode / herdr-app / フォント) と N
 EOF
 }
 
-cmd_setup() {
+provision() {
   require_supported_os
   log "OS のパッケージをインストール (${OS})"
   packages_install
@@ -59,6 +59,12 @@ cmd_setup() {
     herdr_core_install
     log "zsh プラグインを取得"
     zsh_plugins_sync
+  fi
+}
+
+cmd_setup() {
+  provision
+  if want_cli; then
     log "git のユーザー設定"
     gitconfig_local_setup
     log "ログインシェル"
@@ -76,7 +82,7 @@ cmd_setup() {
 }
 
 cmd_update() {
-  require_supported_os
+  provision
   log "OS のパッケージを更新 (${OS})"
   packages_upgrade
   if want_cli; then
@@ -84,15 +90,8 @@ cmd_update() {
     mise_upgrade
     log "herdr-core を更新"
     herdr_core_update
-    log "zsh プラグインを zsh_plugins.conf のタグに合わせる"
-    zsh_plugins_sync
     log "Neovim プラグインを更新"
     nvim_plugins_update
-  fi
-  if want_gui; then
-    log "非公開素材を更新"
-    assets_fetch
-    herdr_app_assets_link
   fi
   log "リンクの状態"
   links_status || warn "正常でないリンクがあります。'scripts/dot.sh link' で修復できます"

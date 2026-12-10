@@ -13,7 +13,7 @@ git clone git@github.com:Nepenthes-1123/dotfiles.git ~/dotfiles
 | コマンド | 内容 |
 | --- | --- |
 | `setup` | 新しい環境を構築する (OS のパッケージ → 非公開素材 → herdr-app → リンク → mise → herdr-core → zsh プラグイン → git のユーザー設定 → ログインシェルを zsh に切り替え → GitHub CLI のログイン状態の確認 → リンクの状態の確認)。新しい PC ではリポジトリ直下の `bootstrap.sh` / `bootstrap.ps1` から呼ばれる |
-| `update` | OS のパッケージ・mise のツール・herdr-core・Neovim プラグイン・非公開素材を更新し、zsh プラグインを固定タグに合わせる |
+| `update` | `setup` と同じ手順で足りないものを入れてリンクを張る (git のユーザー設定・ログインシェル・GitHub CLI の確認は除く)。そのあと OS のパッケージ・mise のツール・herdr-core・Neovim プラグインを更新する |
 | `link` | `links.conf` のリンクを作成する。何度実行してもよい。既存の実ファイルは `<元の名前>.bak.<日時>` に退避する |
 | `status` | 各リンクの状態を表示する。すべて正常なら終了コード 0 |
 | `prune [-n\|--dry-run]` | dotfiles を指しているが `links.conf` に無いリンクと、壊れたリンクを削除する。`-n` を付けると削除せずに対象だけを表示する |

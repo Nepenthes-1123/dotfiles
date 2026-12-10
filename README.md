@@ -108,7 +108,7 @@ irm https://raw.githubusercontent.com/Nepenthes-1123/dotfiles/main/bootstrap.ps1
 
 | やりたいこと | コマンド |
 | --- | --- |
-| すべて更新する | `scripts/dot.sh update` |
+| すべて更新する (pull 後に増えたものも入れる) | `scripts/dot.sh update` |
 | CLI ツールを追加する | `mise use -g <ツール名>` (`mise/config.toml` に追記されるのでコミットする) |
 | 設定ファイルを新しくリンクする | `scripts/links.conf` に 1 行追加して `scripts/dot.sh link` (既存のファイルを取り込むなら `scripts/dot.sh adopt`) |
 | リンクの状態を確認する | `scripts/dot.sh status` |

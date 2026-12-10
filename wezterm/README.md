@@ -37,7 +37,6 @@ stable の最新版は 2024-02 のもので止まっているため、すべて�
 ### Ubuntu
 
 - `wezterm-nightly` は stable の `wezterm` と競合する (`Conflicts: wezterm`) ため、stable が入っていれば apt が入れ替える。
-  `scripts/dot.sh update` は入っていないパッケージを入れないので、stable から切り替えるときは `scripts/dot.sh setup` を実行する
 - WSL の中には入れない (Windows 側の WezTerm を使う)
 
 ### Windows
