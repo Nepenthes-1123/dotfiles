@@ -7,11 +7,12 @@ bindkey -e
 bindkey '^[[1;5D' backward-word
 bindkey '^[[1;5C' forward-word
 
-# Ctrl+]: ghq で clone したリポジトリを fzf で選んで移る
+# Ctrl+]: ghq で clone したリポジトリと dotfiles を fzf で選んで移る
 # cd をウィジェットの中で済ませず行として実行させ、chpwd・precmd のフック (mise・プロンプト) を通常どおり走らせる
+# dotfiles は ghq の外にあり、場所も bootstrap.sh の DOTFILES_DIR で変わるため、~/dotfiles と決め打ちせず ~/.zsh.d のリンク先からたどる
 _ghq_cd() {
   local repo
-  repo=$(ghq list --full-path | fzf --scheme=path --prompt='repo> ') || { zle reset-prompt; return; }
+  repo=$({ print -r -- ${${:-$HOME/.zsh.d}:A:h:h}; ghq list --full-path; } | fzf --scheme=path --prompt='repo> ') || { zle reset-prompt; return; }
   BUFFER="cd -- ${(q)repo}"
   zle accept-line
 }
