@@ -6,3 +6,14 @@ bindkey -e
 # Ctrl+← / Ctrl+→ (xterm 形式)。zsh は標準では割り当てていない
 bindkey '^[[1;5D' backward-word
 bindkey '^[[1;5C' forward-word
+
+# Ctrl+]: ghq で clone したリポジトリを fzf で選んで移る
+# cd をウィジェットの中で済ませず行として実行させ、chpwd・precmd のフック (mise・プロンプト) を通常どおり走らせる
+_ghq_cd() {
+  local repo
+  repo=$(ghq list --full-path | fzf --scheme=path --prompt='repo> ') || { zle reset-prompt; return; }
+  BUFFER="cd -- ${(q)repo}"
+  zle accept-line
+}
+zle -N _ghq_cd
+bindkey '^]' _ghq_cd
