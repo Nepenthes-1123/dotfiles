@@ -1,12 +1,15 @@
 // Worktree dialog: { space, action: "new" | "open" | "remove" } or
 // { folder, machine } for a repo without a space; optional { branch, tab, argv }.
 //
-// herdr-app 0.1.20 の同梱 worktree mod (Apache-2.0) を `mod.clone` で複製し、gwt-init の構成
-// (<project>/.git が実体の bare リポジトリで、worktree は <project>/<ブランチ名>) に合わせたもの。
+// herdr-app 0.1.20 の同梱 worktree mod (Apache-2.0) を `mod.clone` で複製し、普通の clone では git-wt と同じ
+// <repo>/.wt/<ブランチ名> に、gwt-init の構成 (<project>/.git が実体の bare リポジトリ) では <project>/<ブランチ名> に
+// worktree を作るようにしたもの。
 // 同梱版からの変更 (本家の更新を取り込むときに見比べる箇所):
+//   - 作成先を settings.json の worktrees.directory ではなく、普通の clone では <repo>/.wt/ にし、そこに
+//     git-wt と同じ .gitignore を置く。gwt-init の構成では <project>/ にする
 //   - bare ルート (<project> そのもの) のスペースからも、作成・開く・削除ができる
-//   - その構成のリポジトリでは、作成先を settings.json の worktrees.directory ではなく <project>/ にする
-//   - bare ルートから削除するときは、一覧から消す worktree を選ぶ
+//   - 本体の clone や bare ルートから削除するときは、一覧から消す worktree を選ぶ
+//   - 削除で空になった親フォルダを消すとき、git-wt が置く .gitignore と README.md だけが残ったものも空とみなす
 //   - 削除のとき、マージ済みならブランチも消せる (b で切り替える)
 //   - 作成のとき、元にするブランチ (from) と置き場所 (folder) を指定できる。置き場所の候補は
 //     このフォルダの folders.json に書く
@@ -25,6 +28,14 @@ const petal = (t) => div().absolute().left(3).top(0).bottom(0).flex().items_cent
   .child(div().font_family(settings().font_family ?? "JetBrains Mono").text_size(14).text_color(t.accent).child("\u{f1885}"));
 
 const FOLDERS_FILE = `${appHome()}/mods/gwt-worktree/folders.json`;
+// 普通の clone の worktree の置き場所 (<repo>/.wt)。git-wt の wt.basedir の既定値と同じにし、どちらで作っても同じ場所に並べる
+const WT_DIR = ".wt";
+// git-wt が worktree の親フォルダに置くファイル (v0.30.0 の initBaseDir の中身そのまま)。これだけが残ったフォルダは空として
+// 片付け、中身が違えば人が書き足したものとして残す
+const GIT_WT_FILES = [
+  [".gitignore", "*\n"],
+  ["README.md", "# Git worktrees added by `git wt`\n\nThis directory contains Git worktrees created with `git wt`.\n\n- Do NOT edit files here from parent directory contexts.\n- Each subdirectory is an independent Git worktree and should be opened\n  and operated on directly.\n- Depending on your configuration, this directory may be placed under a Git repository.\n  A `.gitignore` file ensures everything under it is ignored in that case.\n"],
+];
 const FIELDS = ["branch", "from", "folder"];
 const LIST_MAX = 5;
 
@@ -35,13 +46,6 @@ function place(s, all = panes()) {
   return all.find((p) => tabs.has(p.tab) && p.cwd)?.cwd || s.folder || null;
 }
 
-// The mod owns this preference; paths belong to the space's machine, not the app.
-async function root(userHome) {
-  const raw = await readTextFile(`${appHome()}/settings.json`);
-  const directory = (raw === null ? {} : JSON.parse(raw))?.worktrees?.directory ?? "~/.herdr/worktrees";
-  if (typeof directory !== "string" || !directory.trim()) throw new Error("worktrees.directory must be a non-empty path.");
-  return absolute(directory, userHome, "worktrees.directory");
-}
 function absolute(directory, userHome, what) {
   let path = directory.trim().replace(/\\/g, "/");
   if (path === "~" || path.startsWith("~/")) path = userHome.replace(/\\/g, "/").replace(/\/$/, "") + path.slice(1);
@@ -123,11 +127,30 @@ async function git(cwd, args, on, timeout) {
 // Removes `dirs` in order while each is empty, stopping at the first one that isn't.
 // git on Windows gives C:/ paths; those go to PowerShell, whose rmdir would
 // delete a non-empty folder after a prompt.
+// git-wt は WSL の mise にしか入れていないので、PowerShell の側では GIT_WT_FILES を空とみなさない
 async function pruneEmpty(dirs, on) {
   if (!dirs.length) return { ok: true, err: "" };
+  const [[gitignore, ignored], [readme, notice]] = GIT_WT_FILES;
   const r = /^[A-Za-z]:\//.test(dirs[0])
     ? await exec("powershell.exe", ["-NoProfile", "-Command", `$ErrorActionPreference = 'Stop'; foreach ($d in @(${dirs.map((d) => `'${d.replaceAll("'", "''")}'`).join(", ")})) { if (-not (Test-Path -LiteralPath $d -PathType Container) -or (Get-ChildItem -LiteralPath $d -Force | Select-Object -First 1)) { break }; [IO.Directory]::Delete($d) }`], { on })
-    : await exec("sh", ["-c", 'for d; do [ -d "$d" ] && [ -z "$(ls -A -- "$d")" ] || exit 0; rmdir -- "$d" || exit 1; done', "sh", ...dirs], { on });
+    : await exec("sh", ["-c", [
+      'g=$1 gc=$2 r=$3 rc=$4; shift 4',
+      'for d; do',
+      '  [ -d "$d" ] && [ -z "$(ls -A -- "$d" | grep -vxF -e "$g" -e "$r")" ] || exit 0',
+      '  [ ! -e "$d/$g" ] || printf %s "$gc" | cmp -s - "$d/$g" || exit 0',
+      '  [ ! -e "$d/$r" ] || printf %s "$rc" | cmp -s - "$d/$r" || exit 0',
+      '  rm -f -- "$d/$g" "$d/$r" && rmdir -- "$d" || exit 1',
+      'done',
+    ].join("\n"), "sh", gitignore, ignored, readme, notice, ...dirs], { on });
+  return { ok: r.code === 0, err: (r.stderr ?? r.stdout ?? "").trim() };
+}
+
+// 本体の作業ツリーの中に置く worktree を、本体の git status に出さない。中身は git-wt が置くものと同じにする
+async function ignoreAll(dir, on) {
+  const [[name, content]] = GIT_WT_FILES;
+  const r = /^[A-Za-z]:\//.test(dir)
+    ? await exec("powershell.exe", ["-NoProfile", "-Command", `$ErrorActionPreference = 'Stop'; $d = '${dir.replaceAll("'", "''")}'; $f = Join-Path $d '${name}'; [IO.Directory]::CreateDirectory($d) | Out-Null; if (-not (Test-Path -LiteralPath $f)) { [IO.File]::WriteAllText($f, '${content.replace("\n", "")}' + [char]10) }`], { on })
+    : await exec("sh", ["-c", 'mkdir -p -- "$1" && { [ -e "$1/$2" ] || printf %s "$3" > "$1/$2"; }', "sh", dir, name, content], { on });
   return { ok: r.code === 0, err: (r.stderr ?? r.stdout ?? "").trim() };
 }
 
@@ -236,7 +259,6 @@ export default class Worktree extends View {
           if (result.code !== 0 || !result.stdout.trim()) throw new Error("Could not find the remote home folder.");
           this.userHome = result.stdout.trim().replace(/\\/g, "/");
         }
-        if (this.creating) this.root = await root(this.userHome);
         this.folder = props()?.folder || place(this.space()) || this.userHome;
         // The repo is set last: Enter does nothing until the warnings it consents to are known.
         const repo = await repoOf(this.folder, this.on);
@@ -255,9 +277,9 @@ export default class Worktree extends View {
           if (repo.linked) {
             const branch = await git(repo.top, ["symbolic-ref", "-q", "--short", "HEAD"], this.on);
             await this.aim({ path: repo.top, branch: branch.ok ? branch.out : null });
-          } else if (repo.gwt) {
+          } else {
             this.picking = true;
-            this.list = await checkouts(repo, this.on);
+            this.list = (await checkouts(repo, this.on)).filter((c) => !c.main);
           }
         }
         if (repo && this.opening) this.list = await checkouts(repo, this.on);
@@ -329,10 +351,15 @@ export default class Worktree extends View {
     const base = this.fromMatches()[this.fromAt];
     if (!base) return `No branch matches ${this.fromInput.value().trim()}.`;
     const from = base.ref === "HEAD" ? "" : base.ref;
-    const path = `${this.folderOf(this.folderInput.value())}/${slug(branch)}`;
+    const folder = this.folderOf(this.folderInput.value());
+    const path = `${folder}/${slug(branch)}`;
     const cwd = this.repo.top ?? this.repo.main;
     const exists = (await git(this.repo.main, ["show-ref", "--verify", "--quiet", `refs/heads/${branch}`], this.on)).ok;
     if (exists && from) return `Branch ${branch} already exists, so it can't start from ${from}. Choose the current branch in "from" to check it out.`;
+    if (!this.repo.gwt && folder === `${this.repo.main}/${WT_DIR}`) {
+      const ignored = await ignoreAll(folder, this.on);
+      if (!ignored.ok) return ignored.err || `Couldn't write ${folder}/${GIT_WT_FILES[0][0]}.`;
+    }
     // リモートのブランチを元にすると、git は新しいブランチの upstream をそれにしてしまい、
     // pull や push が元のブランチ (例: origin/main) に向く
     const add = exists ? ["worktree", "add", path, branch] : ["worktree", "add", "--no-track", "-b", branch, path, from || "HEAD"];
@@ -350,7 +377,7 @@ export default class Worktree extends View {
   }
 
   homeOf(repo) {
-    return repo.gwt ? repo.main : `${this.root}/${repo.name}`;
+    return repo.gwt ? repo.main : `${repo.main}/${WT_DIR}`;
   }
 
   folderOf(text) {
