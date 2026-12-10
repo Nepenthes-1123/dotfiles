@@ -23,6 +23,11 @@ node = "lts"
 lazygit = "latest"
 # 差分のレビュー用ビューア (エージェントが書いた変更を確認する)。staging は lazygit で行う
 hunk = "latest"
+# リポジトリを <ghq.root>/<host>/<owner>/<repo> に clone して管理する (git/.gitconfig の ghq.root)
+ghq = "latest"
+# worktree を <repo>/.wt/<branch> に作る・移る・消す (zsh/.zsh.d/alias.zsh でシェルに組み込む)
+# mise のレジストリに無いため、github バックエンドで直接指定する。
+"github:k1LoW/git-wt" = "latest"
 # Claude Code のステータスライン (claude/statusline-command.sh) が入力の JSON を読むのに使う
 jq = "latest"
 # nvim-treesitter がパーサーをビルドするのに使う
