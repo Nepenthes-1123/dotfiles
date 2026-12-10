@@ -115,6 +115,42 @@ irm https://raw.githubusercontent.com/Nepenthes-1123/dotfiles/main/bootstrap.ps1
 
 コマンドの一覧と、リンク・パッケージの設定の書き方は [scripts/README.md](scripts/README.md) を参照。
 
+## bare の worktree 構成からの移行
+
+2026-12 に worktree の構成を変えた。旧: `gwt-init` で作る bare 構成 (`<project>/.git` が実体の bare で、worktree は `<project>/<ブランチ名>`)。新: ghq の普通の clone (`~/WS/<host>/<owner>/<repo>`) と、git-wt と同じ `<repo>/.wt/<ブランチ名>`。bare 構成が残っている PC では、次の順に移す (Windows では WSL の中で行う)。すべての PC で移し終えたら、この節と gwt-worktree・gwt-spaces の bare 用の分岐を消す。
+
+1. dotfiles を更新して ghq と git-wt を入れ、新しいシェルを開く。`ghq root` が `~/WS` を指せばよい
+
+   ```sh
+   cd ~/dotfiles
+   git pull
+   mise install
+   ```
+
+   Windows では、herdr-app の mod が読む Windows 側のクローン (`%UserProfile%\dotfiles`) も pull する。
+
+2. 移すリポジトリの bare ルート (`<project>`) に移り、失うものが無いか確かめる
+
+   ```sh
+   git fetch
+   git log --branches --not --remotes --oneline
+   git worktree list
+   ```
+
+   - `git log` に出るコミットは、どのリモートにも無い。残すものは push する (何も出なければ、ローカルにしか無いコミットは無い)
+   - `git worktree list` の worktree ごとに `git -C <worktree> status -s` を見て、残す変更はコミットして push する
+   - stash は worktree のどれか 1 つで `git -C <worktree> stash list` を見る (bare ルートでは `git stash` と `git status` が動かない)
+
+3. 同じ場所で ghq で clone し直す
+
+   ```sh
+   ghq get "$(git remote get-url origin)"
+   ```
+
+   作業を続けるブランチは、新しい clone で `git wt <ブランチ名>` を実行すると `.wt` に worktree ができる (リモートにだけあるブランチも、追跡するブランチとして作られる)。
+
+4. 古い構成を消す。herdr-app で古い場所を開いているスペースを閉じてから、`<project>` の 1 つ上で `rm -rf <project>` を実行する
+
 ## 注意
 
 - `.gitignore` はホワイトリスト方式。新しく追加したファイルは `.gitignore` にも追記しないと追跡されない
