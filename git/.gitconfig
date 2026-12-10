@@ -12,5 +12,7 @@
 	writeCommitGraph = true
 [column]
 	ui = auto
+[ghq]
+	root = ~/WS
 [include]
     path = .gitconfig.local
