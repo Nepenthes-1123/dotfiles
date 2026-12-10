@@ -27,3 +27,9 @@ alias gl='git log'
 alias gc='git commit'
 alias gwt='git worktree'
 
+# git wt <branch> で worktree に移る (無ければ <repo>/.wt/<branch> に作る)。git() 関数で git wt だけを横取りして cd する。
+# compdef を使うので completion.zsh の compinit より後に読む
+if command -v git-wt >/dev/null 2>&1; then
+  eval "$(git-wt --init zsh)"
+fi
+
