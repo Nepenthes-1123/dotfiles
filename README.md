@@ -30,8 +30,8 @@ macOS・Ubuntu・Windows (WSL2) で共通に使う設定ファイル一式。
 | 担当 | 管理するもの | 設定 |
 | --- | --- | --- |
 | OS のパッケージマネージャー (brew / winget / apt) | GUI アプリ (WezTerm / VSCode)・フォント・git・zsh・mise 本体・C コンパイラ (Ubuntu の build-essential) | `scripts/packages.conf` |
-| mise | CLI ツール (neovim / node / ripgrep / gh / starship / fzf / herdr / lazygit / tree-sitter / Claude Code / hunk / jq / gtodo)。バージョンは固定せず常に最新 | `mise/config.toml` |
-| `scripts/dot.sh` | 上の 2 つの呼び出し・シンボリックリンク・zsh プラグイン・git のユーザー設定 | `scripts/links.conf` / `scripts/zsh_plugins.conf` |
+| mise | CLI ツール (neovim / node / ripgrep / gh / starship / fzf / herdr / lazygit / tree-sitter / Claude Code / hunk / ghq / git-wt / jq / gtodo)。バージョンは固定せず常に最新 | `mise/config.toml` |
+| `scripts/dot.sh` | 上の 2 つの呼び出し・herdr-app (macOS 以外) と herdr-core の導入 (公式インストーラー)・シンボリックリンク・zsh プラグイン・git のユーザー設定 | `scripts/links.conf` / `scripts/zsh_plugins.conf` |
 | Neovim | プラグイン (`vim.pack`)・LSP / フォーマッター (Mason) | `nvim/` |
 
 Windows では GUI アプリだけを Windows 側に置き、シェルと CLI ツールは WSL2 の中 (Ubuntu) で使う。
@@ -41,13 +41,14 @@ WezTerm は nightly を使い、Windows では winget を使わずに GitHub の
 ## セットアップ
 
 新しい PC では bootstrap スクリプトを 1 行実行する。git の導入・clone・`scripts/dot.sh setup` までをまとめて行う。
-既に clone してある場合は `scripts/dot.sh setup` を直接実行してもよい (中身は同じ)。
+既に clone してある場合は `scripts/dot.sh setup` を直接実行してもよい。bootstrap と違い、dotfiles の pull はしない。
+Windows の Git Bash で実行すると Windows 側の setup だけを行い、開発者モード・`.wslconfig`・WSL の中の setup は行わない。
 
 `setup` は次の順に進む。途中でパスワードや選択肢を対話で聞く。
 
-1. OS のパッケージ (brew / winget / apt) → 2. 非公開素材 → 3. シンボリックリンク → 4. mise の CLI ツール →
-5. zsh プラグイン → 6. git のユーザー設定 → 7. ログインシェルを zsh に切り替え (`chsh`) →
-8. GitHub CLI のログイン状態の確認 → 9. リンクの状態の確認
+1. OS のパッケージ (brew / winget / apt) → 2. 非公開素材 → 3. herdr-app → 4. シンボリックリンク →
+5. mise の CLI ツール → 6. herdr-core → 7. zsh プラグイン → 8. git のユーザー設定 →
+9. ログインシェルを zsh に切り替え (`chsh`) → 10. GitHub CLI のログイン状態の確認 → 11. リンクの状態の確認
 
 ### macOS / Ubuntu
 
@@ -71,7 +72,7 @@ irm https://raw.githubusercontent.com/Nepenthes-1123/dotfiles/main/bootstrap.ps1
 
 1. 1 回目は開発者モード・Git for Windows・WSL (Ubuntu) を入れて止まる
 2. 再起動し、スタートメニューから Ubuntu を開いてユーザー名とパスワードを作成する
-3. 同じコマンドをもう一度実行する。Windows 側の setup (WezTerm / VSCode / フォントと、その設定のリンク) と、
+3. 同じコマンドをもう一度実行する。Windows 側の setup (WezTerm / VSCode / herdr-app / フォント / Neovim と、その設定のリンク) と、
    WSL の中の setup (zsh・mise・CLI ツールとその設定) を続けて行う
 4. 管理者でない Git Bash で、開発者モードでシンボリックリンクを作れることを確認する
    (bootstrap から起動した Git Bash は管理者権限で動くため、開発者モードが無くてもリンクを作れてしまう)

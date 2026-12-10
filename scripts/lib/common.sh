@@ -47,7 +47,7 @@ detect_os() {
 OS="$(detect_os)"
 
 # この環境が担当する範囲
-#   gui: GUI アプリとその設定 (WezTerm / VSCode / フォント)
+#   gui: GUI アプリとその設定 (WezTerm / VSCode / herdr-app / フォント)
 #   cli: シェルと CLI ツール (zsh / mise / Neovim / git の設定など)
 # mac と ubuntu は両方、windows は gui だけ、wsl は cli だけを担当する
 want_gui() { [[ "$OS" != wsl ]]; }

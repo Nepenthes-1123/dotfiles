@@ -12,8 +12,8 @@ git clone git@github.com:Nepenthes-1123/dotfiles.git ~/dotfiles
 
 | コマンド | 内容 |
 | --- | --- |
-| `setup` | 新しい環境を構築する (OS のパッケージ → 非公開素材 → herdr-app → リンク → mise → herdr-core (WSL では Windows 側への登録も) → zsh プラグイン → git のユーザー設定 → ログインシェルを zsh に切り替え → GitHub CLI のログイン状態の確認 → リンクの状態の確認)。新しい PC ではリポジトリ直下の `bootstrap.sh` / `bootstrap.ps1` から呼ばれる |
-| `update` | OS のパッケージ・mise のツール・Neovim プラグイン・非公開素材を更新し、zsh プラグインを固定タグに合わせる |
+| `setup` | 新しい環境を構築する (OS のパッケージ → 非公開素材 → herdr-app → リンク → mise → herdr-core → zsh プラグイン → git のユーザー設定 → ログインシェルを zsh に切り替え → GitHub CLI のログイン状態の確認 → リンクの状態の確認)。新しい PC ではリポジトリ直下の `bootstrap.sh` / `bootstrap.ps1` から呼ばれる |
+| `update` | OS のパッケージ・mise のツール・herdr-core・Neovim プラグイン・非公開素材を更新し、zsh プラグインを固定タグに合わせる |
 | `link` | `links.conf` のリンクを作成する。何度実行してもよい。既存の実ファイルは `<元の名前>.bak.<日時>` に退避する |
 | `status` | 各リンクの状態を表示する。すべて正常なら終了コード 0 |
 | `prune [-n\|--dry-run]` | dotfiles を指しているが `links.conf` に無いリンクと、壊れたリンクを削除する。`-n` を付けると削除せずに対象だけを表示する |
@@ -78,8 +78,8 @@ dotfiles は Windows 側と WSL の中にそれぞれ clone し、両方で `dot
 
 | 環境 | 担当 | 入れるもの | リンクするもの (`links.conf`) |
 | --- | --- | --- | --- |
-| Windows 側 (Git Bash) | GUI アプリ | VSCode / フォント / Git / Neovim (winget)、WezTerm の nightly (GitHub のリリースから直接。[wezterm/README.md](../wezterm/README.md#nightly-を使う)) | 対象が `gui` と `all` の行 (WezTerm / VSCode / Neovim) |
-| WSL の中 (Ubuntu) | シェル・CLI ツール | zsh / git / mise (apt)、CLI ツール (mise) | 対象が `cli` と `all` の行 (zsh / git / Neovim など) |
+| Windows 側 (Git Bash) | GUI アプリ | VC++ ランタイム / VSCode / フォント / Git / Neovim (winget)、WezTerm の nightly (GitHub のリリースから直接。[wezterm/README.md](../wezterm/README.md#nightly-を使う))、herdr-app (公式インストーラー) | 対象が `gui` と `all` の行 (WezTerm / VSCode / herdr-app / Neovim) |
+| WSL の中 (Ubuntu) | シェル・CLI ツール | zsh / git / mise / locales / build-essential (apt)、CLI ツール (mise)、herdr-core (公式インストーラー) | 対象が `cli` と `all` の行 (zsh / git / Neovim など) |
 | mac / Ubuntu | 両方 | すべて | すべて |
 
 どちらで実行しているかは自動で判定する (`lib/common.sh` の `want_gui` / `want_cli`)。

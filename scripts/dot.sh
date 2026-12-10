@@ -27,13 +27,13 @@ usage() {
              dotfiles を指す壊れたリンク・links.conf に無いリンクを削除する (-n は削除せず対象を表示)
   adopt <設定ファイル> <dotfiles 内の保存先>
              既存の設定ファイルを dotfiles に移してリンクに置き換え、links.conf に追記する
-  assets     非公開素材 (wezterm の背景アニメーション) を取得・更新する
+  assets     非公開素材 (wezterm と herdr-app の背景アニメーション) を取得・更新し、herdr-app 用のリンクを張る
   export <写し先のリポジトリ>
              コミット済みの内容を ~/.config/dotfiles/export.conf の規則で置き換え・除外し、写し先にコミットする
   help       このヘルプを表示する
 
 Windows では Windows 側 (Git Bash) と WSL の中の両方で setup / update を実行する。
-Windows 側は GUI アプリ (WezTerm / VSCode / フォント) だけ、WSL の中はシェルと CLI ツールだけを扱う。
+Windows 側は GUI アプリ (WezTerm / VSCode / herdr-app / フォント) と Neovim だけ、WSL の中はシェルと CLI ツールだけを扱う。
 EOF
 }
 
