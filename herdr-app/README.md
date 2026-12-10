@@ -154,7 +154,7 @@ keys.json の連続キー (`"ctrl-space s"`) を使わないのは、GPUI が待
 - [x] `LEADER ctrl-g` の lazygit が WSL のワークスペースで開き、Esc が lazygit に届き、`q` で閉じるとオーバーレイも閉じる
 - [ ] `ctrl-alt-shift-h/j/k/l` が効く (Windows では Ctrl+Alt が AltGr として扱われることがある)
 - [ ] `¥` キーで `\` が入る (JIS 配列で herdr-app が `¥` をどう受け取るか未確認。不要なら `keys.json` から消す)
-- [ ] 本体の clone のスペース (例: `~/WS/github.com/Nepenthes-1123/gtodo-md`) から `LEADER n` で `<repo>/.wt/<ブランチ名>` に作れ、本体の `git status` に `.wt/` が出ない。worktree のスペースは本体の下にツリーで並び、`gtodo-md/<ブランチ名>` の名前が付く
+- [ ] 本体の clone のスペース (例: `~/ghq/github.com/Nepenthes-1123/gtodo-md`) から `LEADER n` で `<repo>/.wt/<ブランチ名>` に作れ、本体の `git status` に `.wt/` が出ない。worktree のスペースは本体の下にツリーで並び、`gtodo-md/<ブランチ名>` の名前が付く
 - [ ] 本体の clone から `LEADER x` で一覧から選んで消せる。`b` でブランチも消せる。`feat/x` を消すと空になった `.wt/feat/` も消え、他の worktree が残る `feat/` は残る。`git wt feat/y` で作ったものを `LEADER x` で消しても `.wt/feat/` が残らない
 - [ ] `LEADER n` で Tab が欄を移り (入力欄が Tab を取らない)、from では一覧が出て、打つと絞られ、↑↓ で選んだブランチが `from:` に出る。folder は空のとき作られるパスが薄く出て、↑↓ で `folders.json` の候補が入る
 - [x] フォントの大きさ: WezTerm の 13 はポイント、herdr-app はピクセル。実機で見て 14 にした。太さは透過の背景で細く見えるので 500 (Medium)

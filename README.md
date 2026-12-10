@@ -117,9 +117,9 @@ irm https://raw.githubusercontent.com/Nepenthes-1123/dotfiles/main/bootstrap.ps1
 
 ## bare の worktree 構成からの移行
 
-2026-12 に worktree の構成を変えた。旧: `gwt-init` で作る bare 構成 (`<project>/.git` が実体の bare で、worktree は `<project>/<ブランチ名>`)。新: ghq の普通の clone (`~/WS/<host>/<owner>/<repo>`) と、git-wt と同じ `<repo>/.wt/<ブランチ名>`。bare 構成が残っている PC では、次の順に移す (Windows では WSL の中で行う)。すべての PC で移し終えたら、この節と gwt-worktree・gwt-spaces の bare 用の分岐を消す。
+2026-12 に worktree の構成を変えた。旧: `gwt-init` で作る bare 構成 (`<project>/.git` が実体の bare で、worktree は `<project>/<ブランチ名>`)。新: ghq の普通の clone (`~/ghq/<host>/<owner>/<repo>`) と、git-wt と同じ `<repo>/.wt/<ブランチ名>`。bare 構成が残っている PC では、次の順に移す (Windows では WSL の中で行う)。すべての PC で移し終えたら、この節と gwt-worktree・gwt-spaces の bare 用の分岐を消す。
 
-1. dotfiles を更新して ghq と git-wt を入れ、新しいシェルを開く。`ghq root` が `~/WS` を指せばよい
+1. dotfiles を更新して ghq と git-wt を入れ、新しいシェルを開く。`ghq root` が `~/ghq` を指せばよい
 
    ```sh
    cd ~/dotfiles
