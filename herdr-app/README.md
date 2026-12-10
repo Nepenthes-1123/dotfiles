@@ -42,8 +42,8 @@ herdr-app はそれを This computer として使う (`settings.json` の `"wsl"
 | `mods/wez-tabs/` | 下のタブバー。同梱の `tabs` mod の複製で、最小化・最大化・閉じるのボタンを描かない (`Alt+F4`・`Win+↑`/`↓`・タブバーのダブルクリックで代わりになる)。ズーム中のタブには Nerd Font の虫眼鏡を出す。タブはピル形で、選んだタブを桜色で色づける。エージェントの作業が終わった瞬間に、タブの状態の印の場所で星が一度またたく。ラベルジャンプのラベルも描く | `window_decorations = "RESIZE"` |
 | `mods/wez-pane/` | ペーンのヘッダー。同梱の `pane` mod の複製で、ラベルジャンプのラベルを描く | (新規) |
 | `mods/wez-agents/` | サイドバーのエージェント一覧。同梱の `agents` mod の複製で、ラベルジャンプのラベルを描く。エージェントの作業が終わった瞬間に、状態の印の場所で星が一度またたく | (新規) |
-| `mods/gwt-worktree/` | worktree の作成・開く・削除のダイアログ。同梱の `worktree` mod の複製で、gwt-init の構成 (`<project>/.git` が実体の bare) では `<project>/<ブランチ名>` に作り (ブランチ名の `/` はそのままフォルダの区切りになる)、bare ルートのスペースからも操作できる。作成のときは元にするブランチ (`from`。一覧から選ぶ。最初は今のブランチ) と置き場所 (`folder`。空なら上の既定で、作られるパスが薄く出る) を指定でき、置き場所の候補は `folders.json` の `folders` に書く (`~/` と `{repo}` が使える)。削除のときに `b` でマージ済みのブランチも消せ、`/` で作られた親フォルダ (`feat/` など) は空になったものだけ消す | herdr の `[worktrees]`、`gwt-init` |
-| `mods/gwt-spaces/` | サイドバーのスペース一覧。同梱の `spaces` mod の複製で、bare ルートのスペースを親にして worktree をツリーで並べ、worktree のスペースに `リポジトリ/ブランチ`、bare ルートのスペースに `リポジトリ` の名前を付ける。cd で別の場所に移ると付け直し、リポジトリの外や普通のリポジトリに出たら herdr の自動の名前に戻す。自分で付けた名前は変えない (ツリーの中ではブランチだけ表示)。親の行の右端のボタンでリポジトリごとに畳める。選んでいる行の頭に花びらの印を出す。ラベルジャンプのラベルも描き、`gwt-spaces.fold:<マシン名>` でマシンを開閉する。ブランチの GitHub の PR (番号。緑: open・灰: draft・桜: merged・赤: closed。同じブランチに PR がいくつもあれば open → draft → merged → closed の順、同じ状態なら新しいものを出す) と CI (✓ ✗ ●) を行の右に出し、クリックでブラウザに開く。PR の無いブランチは Actions の最新の実行を出す。`gh` が要る (リモートのマシンではログインシェルの PATH から探す)。行にマウスを載せると出る 📌 でスペースをピンし、一番上の「Pinned」にまとめる (agents のピンと同じ。LEADER 1〜9 の番号もピンが先になる)。bare ルートをピンすると worktree もツリーのまま一緒に移り、worktree だけピンするとツリーから抜けて上に出る。ピンは herdr-app の `shared` に残す (agents と違い herdr-core には残らない) | herdr のサイドバー |
+| `mods/gwt-worktree/` | worktree の作成・開く・削除のダイアログ。同梱の `worktree` mod の複製で、普通の clone では git-wt と同じ `<repo>/.wt/<ブランチ名>` に作り、`.wt` に git-wt と同じ `.gitignore` を置いて本体の `git status` に出さない。`<project>/.git` が実体の bare の構成 (旧 gwt-init) では `<project>/<ブランチ名>` に作り、bare ルートのスペースからも操作できる。どちらもブランチ名の `/` はそのままフォルダの区切りになる。作成のときは元にするブランチ (`from`。一覧から選ぶ。最初は今のブランチ) と置き場所 (`folder`。空なら上の既定で、作られるパスが薄く出る) を指定でき、置き場所の候補は `folders.json` の `folders` に書く (`~/` と `{repo}` が使える)。削除のときに `b` でマージ済みのブランチも消せ、`/` で作られた親フォルダ (`feat/` など) は空になったものだけ消す (git-wt が置く `.gitignore` と `README.md` だけが残ったものも空とみなす) | herdr の `[worktrees]` |
+| `mods/gwt-spaces/` | サイドバーのスペース一覧。同梱の `spaces` mod の複製で、本体の clone (同梱版と同じ) や bare ルートのスペースを親にして worktree をツリーで並べ、worktree のスペースに `リポジトリ/ブランチ`、bare ルートのスペースに `リポジトリ` の名前を付ける。cd で別の場所に移ると付け直し、リポジトリの外や普通のリポジトリに出たら herdr の自動の名前に戻す。自分で付けた名前は変えない (ツリーの中ではブランチだけ表示)。親の行の右端のボタンでリポジトリごとに畳める。選んでいる行の頭に花びらの印を出す。ラベルジャンプのラベルも描き、`gwt-spaces.fold:<マシン名>` でマシンを開閉する。ブランチの GitHub の PR (番号。緑: open・灰: draft・桜: merged・赤: closed。同じブランチに PR がいくつもあれば open → draft → merged → closed の順、同じ状態なら新しいものを出す) と CI (✓ ✗ ●) を行の右に出し、クリックでブラウザに開く。PR の無いブランチは Actions の最新の実行を出す。`gh` が要る (リモートのマシンではログインシェルの PATH から探す)。行にマウスを載せると出る 📌 でスペースをピンし、一番上の「Pinned」にまとめる (agents のピンと同じ。LEADER 1〜9 の番号もピンが先になる)。親 (本体の clone や bare ルート) をピンすると worktree もツリーのまま一緒に移り、worktree だけピンするとツリーから抜けて上に出る。ピンは herdr-app の `shared` に残す (agents と違い herdr-core には残らない) | herdr のサイドバー |
 | `mods/agent-goto/` | エージェントとペーンの端末を探して移る (`LEADER s`)。TUI の Go to と同じく、開いた直後は `j`/`k` で行、`←`/`→` でスペース、`a`/`b`/`w`/`i`/`d` で状態 (すべて・blocked・working・idle・done) を絞り込み、`/` で文字の検索 (名前・スペース・タブ・フォルダ・状態の言葉) に入る | herdr の Go to (`prefix+g`) |
 | `mods/md-view/` | Markdown を右のペーンに整形して出す (`LEADER m`)。今のペーンのフォルダ (git の中は無視したものを除く) と、そのマシンの Obsidian の vault (nvim の obsidian.nvim と同じく `OBSIDIAN_VAULT_PATH`、無ければ `~/Documents/slip-box`。ログインシェルで読むので `.zprofile` などに書く) の `.md` から選ぶ。今のペーンの nvim で開いている `.md` は、今のバッファ (nvim)、ほかのバッファ (nvim buf) の順に一覧の先頭に出る (WSL などのマシンのみ。手元の Windows の nvim は見ない)。保存すると読み直し、相対リンクの `.md` と `[[ノート名]]` は同じペーンで辿り (`‹` `›` で戻る・進む)、http はブラウザで開く。front matter はコードとして、`> [!NOTE]` などの callout は絵文字と太字の見出しにして出す | (新規) |
 | `mods/sakura-toast/` | 通知。同梱の `toast` mod の複製で、ゆっくり現れてゆっくり消える。アイコンの無い通知の頭は花にする。`layouts/wezterm.json` の `"toast"` で使う | (新規) |
@@ -93,7 +93,7 @@ herdr-app 自体がマルチプレクサなので、`herdr.lua` の「herdr の�
 | `LEADER t` | herdr セッション選択 | `mod.open:picker` (スペースとタブの絞り込み) |
 | `LEADER S` | ワークスペース作成 | `space.new` |
 | `LEADER $` | ワークスペース名の変更 | `space.rename` |
-| `LEADER n` / `o` / `x` | herdr のワークツリー作成 / 開く / 削除 | `gwt-worktree` のダイアログ。`n` は Tab で branch・from・folder の欄を移る。from は打つとブランチの一覧が絞られ、↑↓ で選んだ行が元になる。folder は ↑↓ で候補を入れる。bare ルートから `x` を押すと、消す worktree を一覧から選ぶ |
+| `LEADER n` / `o` / `x` | herdr のワークツリー作成 / 開く / 削除 | `gwt-worktree` のダイアログ。`n` は Tab で branch・from・folder の欄を移る。from は打つとブランチの一覧が絞られ、↑↓ で選んだ行が元になる。folder は ↑↓ で候補を入れる。本体の clone や bare ルートから `x` を押すと、消す worktree を一覧から選ぶ |
 | `LEADER f` | (無し) | `wez-status.jump` (今のタブのペーン・今のスペースのタブ・スペース・エージェントに `a`/`s`/`d`… のラベルを出し、打ったラベルの先へ移る。リモートのマシンがあるときは、Spaces のマシンの見出し (開閉) と新しいスペースのボタンにも出す。Backspace で 1 文字戻し、Esc で抜ける) |
 | `LEADER p` | ペインの入れ替え (WezTerm の `PaneSelect` の `SwapWithActive`) | `wez-status.swap` (今のタブのほかのペーンに `a`/`s`/`d`… のラベルを出し、打ったペーンと今のペーンを入れ替える。右下は `SWAP` になり、Esc で抜ける) |
 | `LEADER e` | herdr のサイドバー | `wez-status.sidebar` (消さずに細いレールと元の幅で切り替える。herdr の compact 表示) |
@@ -145,7 +145,7 @@ keys.json の連続キー (`"ctrl-space s"`) を使わないのは、GPUI が待
 - [ ] `ctrl-space` で右下が `LEADER` になり、続けて `s` `r` `e` などが効く。2 秒で抜け、nvim などに余計な Ctrl+Space が届かない
 - [ ] `LEADER f` でペーン・タブ・Spaces・Agents にラベルが出て、打つとそこへ移る。Esc やクリックで抜けるとラベルが消える
 - [ ] `LEADER p` で今のペーン以外にラベルが出て、打ったペーンと入れ替わる。入れ替えた後もフォーカスが元のペーン (動いた方) に残る
-- [ ] Spaces の行にマウスを載せると 📌 が出て、押すと「Pinned」に移る。bare ルートは worktree ごと移り、もう一度押すと元の場所に戻る。再起動してもピンが残る
+- [ ] Spaces の行にマウスを載せると 📌 が出て、押すと「Pinned」に移る。親 (本体の clone や bare ルート) は worktree ごと移り、もう一度押すと元の場所に戻る。再起動してもピンが残る
 - [ ] `ctrl-shift-x` のコピーモードで、動かすとカーソル (1 文字の選択) が動き、`v` で範囲を選んで `y` でコピーできる。抜けると選択が消える
 - [ ] `ctrl-9` で最後のタブに移る
 - [ ] nvim で `.md` を開いたペーンで `LEADER m` を押すと、そのファイルが先頭 (nvim) で選ばれている
@@ -154,8 +154,8 @@ keys.json の連続キー (`"ctrl-space s"`) を使わないのは、GPUI が待
 - [x] `LEADER ctrl-g` の lazygit が WSL のワークスペースで開き、Esc が lazygit に届き、`q` で閉じるとオーバーレイも閉じる
 - [ ] `ctrl-alt-shift-h/j/k/l` が効く (Windows では Ctrl+Alt が AltGr として扱われることがある)
 - [ ] `¥` キーで `\` が入る (JIS 配列で herdr-app が `¥` をどう受け取るか未確認。不要なら `keys.json` から消す)
-- [ ] bare ルートのスペース (例: `~/WorkSpace/gtodo-md`) の下に worktree のスペースがツリーで並び、`gtodo-md/main` などの名前が付く
-- [ ] bare ルートから `LEADER n` で `<project>/<ブランチ名>` に作れ、`LEADER x` で一覧から選んで消せる。`b` でブランチも消せる。`feat/x` を消すと空になった `feat/` も消え、他の worktree が残る `feat/` は残る
+- [ ] 本体の clone のスペース (例: `~/WS/github.com/Nepenthes-1123/gtodo-md`) から `LEADER n` で `<repo>/.wt/<ブランチ名>` に作れ、本体の `git status` に `.wt/` が出ない。worktree のスペースは本体の下にツリーで並び、`gtodo-md/<ブランチ名>` の名前が付く
+- [ ] 本体の clone から `LEADER x` で一覧から選んで消せる。`b` でブランチも消せる。`feat/x` を消すと空になった `.wt/feat/` も消え、他の worktree が残る `feat/` は残る。`git wt feat/y` で作ったものを `LEADER x` で消しても `.wt/feat/` が残らない
 - [ ] `LEADER n` で Tab が欄を移り (入力欄が Tab を取らない)、from では一覧が出て、打つと絞られ、↑↓ で選んだブランチが `from:` に出る。folder は空のとき作られるパスが薄く出て、↑↓ で `folders.json` の候補が入る
 - [x] フォントの大きさ: WezTerm の 13 はポイント、herdr-app はピクセル。実機で見て 14 にした。太さは透過の背景で細く見えるので 500 (Medium)
 - [x] 背景の透過。アプリの一番外側はテーマの `background` で塗られるため、レイアウトの `colors` で `background` と `canvas` を透明にしている。透け具合はペーンの `background` の不透明度で決める
