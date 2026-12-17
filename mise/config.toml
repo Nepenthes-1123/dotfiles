@@ -1,6 +1,6 @@
 # mise のグローバル設定 (~/.config/mise にディレクトリごとリンクされる)
 # OS に依存しない CLI ツールはここで管理し、3 OS で同じ方法で導入する。
-# GUI アプリ・フォント・git・zsh は OS のパッケージマネージャー (scripts/packages.conf) で管理する。
+# GUI アプリ・フォント・git・zsh・bash は OS のパッケージマネージャー (scripts/packages.conf) で管理する。
 #
 # バージョンは固定せず "latest" で常に最新を使う。更新は `scripts/dot.sh update` (mise upgrade) で行う。
 [tools]
