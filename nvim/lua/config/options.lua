@@ -14,28 +14,6 @@ end
 opt.pumblend = 15
 opt.winblend = 15
 
--- UI2: 実験的らしいので変更する必要が出てくる可能性がある
-pcall(function()
-	require("vim._core.ui2").enable({
-		enable = true,
-		msg = {
-			targets = "cmd",
-			cmd = {
-				height = 0.5,
-			},
-			dialog = {
-				height = 0.5,
-			},
-			msg = {
-				height = 0.5,
-				timeout = 4000,
-			},
-			pager = {
-				height = 0.999,
-			},
-		},
-	})
-end)
 opt.cmdheight = 0
 opt.winborder = "rounded"
 
@@ -141,3 +119,18 @@ opt.titlestring = "%{expand('%:t')}%m  ·  %{fnamemodify(getcwd(), ':t')}"
 
 -- ── スペルチェック (markdown のみ有効化は autocmds.lua で制御) ───────────────
 opt.spelllang = { "en", "cjk" }
+
+-- UI2: 実験的らしいので変更する必要が出てくる可能性がある
+local _, _ = pcall(function()
+	local ui2 = require("vim._core.ui2")
+	ui2.enable({
+		enable = true,
+		msg = {
+			targets = "cmd",
+			dialog = { height = 0.5 },
+			msg = { height = 0.5 },
+			pager = { height = 0.999 },
+		},
+	})
+	ui2.cmdheight = 0
+end)
