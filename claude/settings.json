@@ -8,6 +8,9 @@
       "Bash(command -v *)"
     ]
   },
+  "env": {
+    "CLAUDE_CODE_SHELL": "/bin/bash"
+  },
   "model": "opus",
   "modelSettings": {
     "claude-opus-5-5": {
