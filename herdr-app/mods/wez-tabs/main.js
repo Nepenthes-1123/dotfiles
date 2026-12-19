@@ -151,7 +151,7 @@ export default class Tabs extends View {
       return h_flex().id(`tab-${c.id}`).relative().h(29).px(12).gap(7).rounded(999).items_center().flex_none().text_size(13)
         // A rename or status dot on this or an earlier tab can push the active one out.
         .when(i <= active, el => el.on_size_change((_size, cx) => { this.scroll.scroll_to_item(active); cx.notify(); }))
-        .bg(c.active ? t.selected : t.chrome).text_color(c.active ? t.foreground : t.muted)
+        .bg(c.active ? t.selected : "#00000000").text_color(c.active ? t.foreground : t.muted)
         .when(!c.active, el => el.hover(s => s.bg(t.hover)))
         .on_mouse_down("left", (e, cx) => { cx.stop_propagation(); this.pressed = i; if (e.click_count === 2) run("tab.rename", { id: c.id }); })
         .on_mouse_up("left", () => {
@@ -185,7 +185,7 @@ export default class Tabs extends View {
     const panelButton = (id, label, icon) => {
       const on = panel && !panel.hidden && body?.active === id;
       return h_flex().id(`panel-${id}`).h(26).px(10).gap(5).flex_none().items_center().rounded(999)
-        .text_size(12).bg(on ? t.selected : t.chrome).text_color(on ? t.foreground : t.muted)
+        .text_size(12).bg(on ? t.selected : "#00000000").text_color(on ? t.foreground : t.muted)
         .when(!on, el => el.hover(s => s.bg(t.hover).text_color(t.accent))).on_mouse_down("left", stop)
         .on_click(() => {
           if (on) run("layout.hide", { id: "panel" });

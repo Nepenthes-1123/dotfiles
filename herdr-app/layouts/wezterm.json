@@ -23,7 +23,8 @@
   "toast": "sakura-toast",
   "colors": {
     "background": "#1d191b00",
-    "canvas": "#251f2200"
+    "canvas": "#251f2200",
+    "chrome": "#6d4f5bbf"
   },
   "window_blur": true,
   "terminal_opacity": 0,
@@ -114,7 +115,6 @@
       },
       "min": 44,
       "max": 480,
-      "background": "chrome",
       "resizable": false,
       "children": [
         {
@@ -159,6 +159,7 @@
         {
           "id": "sd-anim",
           "type": "block",
+          "background": "chrome",
           "size": {
             "px": 208
           },
@@ -270,7 +271,6 @@
             "px": 34
           },
           "resizable": false,
-          "background": "chrome",
           "children": [
             {
               "id": "tabs",
@@ -286,6 +286,7 @@
             {
               "id": "wez-status",
               "type": "block",
+              "background": "chrome",
               "size": {
                 "px": 230
               },
