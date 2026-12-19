@@ -305,6 +305,8 @@ Octo のバッファ内 (filetype=`octo` とレビューの差分) のみで有�
 
 Foam Vault との互換性を保ったまま obsidian.nvim で運用する。
 
+ノートのファイル名は `YYYYMMDD-タイトル.md`、デイリーノートは `05_Daily/YYYYMMDD.md`。フロントマターは保存のたびに obsidian.nvim が `type, aliases, id, date, tags` の順に整え、`id` は14桁の作成日時のまま保つ。
+
 | キー | 動作 |
 | --- | --- |
 | `<Leader>of` | ノート検索 (quick switch) |

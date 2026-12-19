@@ -44,7 +44,7 @@ local note_types = {
 	f = { folder = "00_Inbox", template = "fleeting-note.md", desc = "Fleeting Note" },
 	l = { folder = "10_Literature", template = "literature-note.md", desc = "Literature Note" },
 	p = { folder = "20_Notes", template = "permanent-note.md", desc = "Permanent Note" },
-	i = { folder = "30_Index", template = "index-note.md", desc = "Index Note (MOC)" },
+	i = { folder = "30_Hubs", template = "index-note.md", desc = "Index Note (MOC)" },
 }
 
 -- 指定フォルダ + テンプレートでノートを新規作成する
@@ -80,11 +80,11 @@ setup("obsidian", function(m)
 		},
 
 		-- ── ノート ID・ファイル名のデフォルト形式 ─────────────────────────────
-		-- Foam はタイトルをファイル名にするスタイルなので合わせる
+		-- 既存ノートに合わせて「YYYYMMDD-タイトル」をファイル名にする
 		note_id_func = function(title)
-			-- タイトルが nil または空文字の場合はタイムスタンプ
+			-- タイトルが nil または空文字の場合は14桁の日時
 			if title == nil or title == "" then
-				return tostring(os.time())
+				return os.date("%Y%m%d%H%M%S")
 			end
 
 			-- slugify の代わりに、OSで禁止されている記号だけを削除する
@@ -92,11 +92,33 @@ setup("obsidian", function(m)
 
 			-- 万が一、禁止記号だけを入力して空文字になってしまった場合の保険
 			if safe_title == "" then
-				return tostring(os.time())
+				return os.date("%Y%m%d%H%M%S")
 			end
 
-			return safe_title
+			return os.date("%Y%m%d") .. "-" .. safe_title
 		end,
+
+		-- ── フロントマター ─────────────────────────────────────────────────────
+		-- 保存のたびに obsidian.nvim が書き直す。キーの並びは Foam 時代の順に揃え、
+		-- id は14桁の作成日時のまま保つ (aliases / tags は縦書きのリストになる)
+		frontmatter = {
+			sort = { "type", "aliases", "id", "date", "tags", "author", "url" },
+			func = function(note)
+				local id = note.id
+				-- 新しいノートの id はファイル名 (YYYYMMDD-タイトル / YYYYMMDD) になるので、
+				-- 14桁の作成日時に置き換える
+				if type(id) == "string" and (id:match("^%d%d%d%d%d%d%d%d%-") or id:match("^%d%d%d%d%d%d%d%d$")) then
+					id = os.date("%Y%m%d%H%M%S")
+				end
+				-- metadata (type, date, author, url など) を先に入れ、id / aliases / tags で上書きする
+				local out = {}
+				for k, v in pairs(note.metadata or {}) do
+					out[k] = v
+				end
+				out.id, out.aliases, out.tags = id, note.aliases, note.tags
+				return out
+			end,
+		},
 
 		-- ノートのフルパス生成関数
 		note_path_func = function(spec)
@@ -109,7 +131,9 @@ setup("obsidian", function(m)
 		-- Foam デフォルト: /daily/YYYY-MM-DD.md
 		daily_notes = {
 			folder = "05_Daily",
-			date_format = "%Y-%m-%d",
+			date_format = "%Y%m%d",
+			-- 既存のデイリーノートに合わせてタグは付けない (既定では daily-notes が付く)
+			default_tags = {},
 			-- デイリーノートに適用するテンプレートファイル名
 			-- Foam リポジトリ内の .foam/templates/daily-note.md に相当するファイル名を指定
 			template = "daily-note.md",
@@ -326,6 +350,10 @@ setup("obsidian", function(m)
 					title_str = "Untitled"
 				end
 
+				-- {{date:YYYYMMDDHHmmss}} のような書式付きの日付 (Obsidian アプリと同じ Moment.js の書式)
+				content = content:gsub("{{date:(.-)}}", function(fmt)
+					return require("obsidian.date").format(os.time(), fmt)
+				end)
 				content = content:gsub("{{date}}", date_str)
 				content = content:gsub("{{time}}", time_str)
 				content = content:gsub("{{title}}", title_str)
