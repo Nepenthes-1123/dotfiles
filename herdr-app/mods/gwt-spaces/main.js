@@ -18,6 +18,7 @@
 //     ピンすると、その worktree もツリーのまま一緒に上へ移る
 //   - ボタンに触れたときの文字色を foreground から accent にする (DESIGN.md の「反応と動き」)
 //   - 選んでいる行の頭に、Nerd Font の花びらの印を出す (DESIGN.md)
+//   - 入りきらない名前を「…」で切らず、見えている末尾をだんだん薄くして消す (DESIGN.md の「形」)
 //   - スペースの頭文字を、同梱版の鮮やかな色の表ではなく端末の色で淡く塗り、文字を暗くする (DESIGN.md)
 //   - 文字の大きさを DESIGN.md の 11・12・13・15 にそろえる
 //   - 行の高さと角丸を DESIGN.md (1 行は 28、2 行は 44、見出しは 30、角丸 8) にそろえる
@@ -35,6 +36,41 @@ function breath(key) {
   let h = 0;
   for (const ch of String(key ?? "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return { from: 0.3, to: 1, period: 3500 + (h % 2001) };
+}
+
+// 長い名前を「…」で切らず、見えている末尾をだんだん薄くして溶かす。GPUI には文字のマスクも
+// グラデーションの文字色も無いので、文字ごとに opacity を変える。どこで切れるかは分からないため、
+// 文字の全幅と箱の幅を測り、全角を半角 2 文字分として各文字の位置を見積もる
+const MELT_PX = 26;
+const meltSizes = new Map();
+function melt(key, text) {
+  const s = meltSizes.get(key) ?? {};
+  meltSizes.set(key, s);
+  const chars = [...String(text ?? "")];
+  let parts = [chars.join("")];
+  if (s.full > s.box + 0.5) {
+    const units = chars.map((ch) => (ch.codePointAt(0) > 0x2e7f ? 2 : 1));
+    const px = s.full / units.reduce((a, b) => a + b, 0);
+    parts = [""];
+    let x = 0, i = 0;
+    for (; i < chars.length && x < s.box; i++) {
+      const fade = (s.box - (x + (units[i] * px) / 2)) / MELT_PX;
+      if (fade >= 1) parts[0] += chars[i];
+      else parts.push(div().opacity(Math.max(0.04, fade)).child(chars[i]));
+      x += units[i] * px;
+    }
+    // 見えない残りも置いておく。外すと測る全幅が縮み、切れていないと判断して描き直しを繰り返す
+    if (i < chars.length) parts.push(div().opacity(0).child(chars.slice(i).join("")));
+  }
+  const track = (field) => (size, cx) => {
+    if (Math.abs((s[field] ?? 0) - size.width) > 0.5) {
+      s[field] = size.width;
+      cx.notify();
+    }
+  };
+  return h_flex().id(`${key}-melt`).min_w(0).overflow_hidden().whitespace_nowrap().on_size_change(track("box"))
+    .child(h_flex().id(`${key}-text`).flex_none().whitespace_nowrap().on_size_change(track("full"))
+      .children(parts.map((p) => (typeof p === "string" ? div().child(p) : p))));
 }
 
 // 背景色は transition で動かせない (動かせるのは opacity・大きさ・位置だけ) ので、色の層を下に敷いて不透明度を動かす
@@ -820,7 +856,7 @@ export default class Spaces extends View {
           .items_center()
           .when(Boolean(tree), el => el.pl(22).child(svg("mods/workspace-chrome/branch.svg").size(13).flex_none().text_color(t.dim)))
           .when(!tree, el => el.child(h_flex().size(18).flex_none().rounded(4).bg(fill).items_center().justify_center().text_size(11).font_bold().text_color(t.accent_foreground).child(spaceAvatar(w.name))))
-          .child(div().flex_initial().min_w(SIDE_MIN).truncate().text_color(t.foreground).child(name))
+          .child(melt(`space-${w.id}-name`, name).flex_initial().min_w(SIDE_MIN).text_color(t.foreground))
           .child(g ? this.gitTail(g, tree, name, t) : div().flex_1())
           .when(kids > 0, (el) => el.child(this.foldButton(w, g.repo, kids, t)))
           .when(this.hovered === w.id, (el) => el.child(this.pinButton(w, pinned, t))),

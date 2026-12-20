@@ -11,6 +11,7 @@
 //   - 小さなバッジと状態の印を DESIGN.md (バッジはピル形、印は丸 7・線の丸・明滅する丸) にそろえる
 //   - 行の背景 (hover・selected) を、色の層の opacity の transition でゆっくり変える (DESIGN.md の「反応と動き」)
 //   - 選んでいる行を DESIGN.md (selected と頭の花びら) にそろえる
+//   - 入りきらない名前を「…」で切らず、見えている末尾をだんだん薄くして消す (DESIGN.md の「形」)
 
 import { View, div, image, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
@@ -21,6 +22,41 @@ function breath(key) {
   let h = 0;
   for (const ch of String(key ?? "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return { from: 0.3, to: 1, period: 3500 + (h % 2001) };
+}
+
+// 長い名前を「…」で切らず、見えている末尾をだんだん薄くして溶かす。GPUI には文字のマスクも
+// グラデーションの文字色も無いので、文字ごとに opacity を変える。どこで切れるかは分からないため、
+// 文字の全幅と箱の幅を測り、全角を半角 2 文字分として各文字の位置を見積もる
+const MELT_PX = 26;
+const meltSizes = new Map();
+function melt(key, text) {
+  const s = meltSizes.get(key) ?? {};
+  meltSizes.set(key, s);
+  const chars = [...String(text ?? "")];
+  let parts = [chars.join("")];
+  if (s.full > s.box + 0.5) {
+    const units = chars.map((ch) => (ch.codePointAt(0) > 0x2e7f ? 2 : 1));
+    const px = s.full / units.reduce((a, b) => a + b, 0);
+    parts = [""];
+    let x = 0, i = 0;
+    for (; i < chars.length && x < s.box; i++) {
+      const fade = (s.box - (x + (units[i] * px) / 2)) / MELT_PX;
+      if (fade >= 1) parts[0] += chars[i];
+      else parts.push(div().opacity(Math.max(0.04, fade)).child(chars[i]));
+      x += units[i] * px;
+    }
+    // 見えない残りも置いておく。外すと測る全幅が縮み、切れていないと判断して描き直しを繰り返す
+    if (i < chars.length) parts.push(div().opacity(0).child(chars.slice(i).join("")));
+  }
+  const track = (field) => (size, cx) => {
+    if (Math.abs((s[field] ?? 0) - size.width) > 0.5) {
+      s[field] = size.width;
+      cx.notify();
+    }
+  };
+  return h_flex().id(`${key}-melt`).min_w(0).overflow_hidden().whitespace_nowrap().on_size_change(track("box"))
+    .child(h_flex().id(`${key}-text`).flex_none().whitespace_nowrap().on_size_change(track("full"))
+      .children(parts.map((p) => (typeof p === "string" ? div().child(p) : p))));
 }
 
 // 背景色は transition で動かせない (動かせるのは opacity・大きさ・位置だけ) ので、色の層を下に敷いて不透明度を動かす
@@ -249,7 +285,7 @@ export default class Agents extends View {
         .when(Boolean(l), el => el.border_l(1.5).border_color(t.input))
         .when(l === "└" || l === "├", el => el.border_b(1.5).rounded_bl(6))))
       .when(Boolean(pic), el => el.child(div().mr(8).child(pic)))
-      .child(div().flex_1().truncate().text_color(on ? t.foreground : t.muted).child(k.name || k.template || k.program?.name || k.address))
+      .child(melt(`sub-${k.address}-name`, k.name || k.template || k.program?.name || k.address).flex_1().text_color(on ? t.foreground : t.muted))
       .child(this.status(t, { status: st, address: k.address }, compact));
   }
 
@@ -435,8 +471,8 @@ export default class Agents extends View {
             cx.notify();
           })).child(pic)))
         .child(h_flex().flex_1().min_w(0).gap(5).items_center()
-          .child(div().min_w(0).max_w(full && more ? 120 : 200).truncate().text_color(idle ? t.muted : t.foreground).child(name))
-          .when(full && Boolean(more), el => el.child(div().flex_1().min_w(0).truncate().text_color(t.dim).child(`\u00b7 ${more}`))))
+          .child(melt(`ag-${a.address}-name`, name).max_w(full && more ? 120 : 200).text_color(idle ? t.muted : t.foreground))
+          .when(full && Boolean(more), el => el.child(melt(`ag-${a.address}-more`, `\u00b7 ${more}`).flex_1().text_color(t.dim))))
         .when(Boolean(machine), el => el.child(div().text_size(11).text_color(t.dim).child(machine)))
         .when(subs.length > 0, el => el.child(fold(a, subs)))
         .when(this.hovered === a.address, el => el.child(pin))

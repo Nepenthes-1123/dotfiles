@@ -12,6 +12,7 @@
 //   - アイコンのボタンを DESIGN.md (26 の正方形・角丸 8、触れると文字が accent) にそろえる
 //   - 小さなバッジと状態の印を DESIGN.md (バッジはピル形、印は丸 7・線の丸・明滅する丸) にそろえる
 //   - タブの背景 (hover・selected) を、色の層の opacity の transition でゆっくり変える (DESIGN.md の「反応と動き」)
+//   - 入りきらない名前を「…」で切らず、見えている末尾をだんだん薄くして消す (DESIGN.md の「形」)
 
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex, ScrollHandle } from "gpui-base";
@@ -22,6 +23,41 @@ function breath(key) {
   let h = 0;
   for (const ch of String(key ?? "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return { from: 0.3, to: 1, period: 3500 + (h % 2001) };
+}
+
+// 長い名前を「…」で切らず、見えている末尾をだんだん薄くして溶かす。GPUI には文字のマスクも
+// グラデーションの文字色も無いので、文字ごとに opacity を変える。どこで切れるかは分からないため、
+// 文字の全幅と箱の幅を測り、全角を半角 2 文字分として各文字の位置を見積もる
+const MELT_PX = 26;
+const meltSizes = new Map();
+function melt(key, text) {
+  const s = meltSizes.get(key) ?? {};
+  meltSizes.set(key, s);
+  const chars = [...String(text ?? "")];
+  let parts = [chars.join("")];
+  if (s.full > s.box + 0.5) {
+    const units = chars.map((ch) => (ch.codePointAt(0) > 0x2e7f ? 2 : 1));
+    const px = s.full / units.reduce((a, b) => a + b, 0);
+    parts = [""];
+    let x = 0, i = 0;
+    for (; i < chars.length && x < s.box; i++) {
+      const fade = (s.box - (x + (units[i] * px) / 2)) / MELT_PX;
+      if (fade >= 1) parts[0] += chars[i];
+      else parts.push(div().opacity(Math.max(0.04, fade)).child(chars[i]));
+      x += units[i] * px;
+    }
+    // 見えない残りも置いておく。外すと測る全幅が縮み、切れていないと判断して描き直しを繰り返す
+    if (i < chars.length) parts.push(div().opacity(0).child(chars.slice(i).join("")));
+  }
+  const track = (field) => (size, cx) => {
+    if (Math.abs((s[field] ?? 0) - size.width) > 0.5) {
+      s[field] = size.width;
+      cx.notify();
+    }
+  };
+  return h_flex().id(`${key}-melt`).min_w(0).overflow_hidden().whitespace_nowrap().on_size_change(track("box"))
+    .child(h_flex().id(`${key}-text`).flex_none().whitespace_nowrap().on_size_change(track("full"))
+      .children(parts.map((p) => (typeof p === "string" ? div().child(p) : p))));
 }
 
 // 背景色は transition で動かせない (動かせるのは opacity・大きさ・位置だけ) ので、色の層を下に敷いて不透明度を動かす
@@ -177,7 +213,7 @@ export default class Tabs extends View {
         })
         .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); openOverlay({ mod: "menu", kind: "popup", width: 200, props: { tab: "tab", target: { id: c.id, space: space.id } } }); })
         .when(Boolean(program?.icon), el => el.child(program.tint ? svg(program.icon).size(14).text_color(t.muted) : image(program.icon).size(14)))
-        .child(div().max_w(170).truncate().child(name))
+        .child(melt(`tab-${c.id}-name`, name).max_w(170))
         // UI のフォントには Nerd Font の字形が無いので、この字だけターミナルのフォントで描く
         .when(c.zoomed, el => el.child(div().flex_none().font_family(settings().font_family ?? "JetBrains Mono").child("\uf002")))
         // 星は Nerd Font の字形なので、虫眼鏡と同じく端末のフォントで描く
