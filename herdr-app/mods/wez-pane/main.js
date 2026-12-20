@@ -11,7 +11,7 @@
 //   - ボタンに触れたときの文字色を foreground から accent にする (DESIGN.md の「反応と動き」)
 //   - 文字の大きさを DESIGN.md の 11・12・13・15 にそろえる
 //   - アイコンのボタンを DESIGN.md (26 の正方形・角丸 8、触れると文字が accent) にそろえる
-//   - 小さなバッジと状態の印を DESIGN.md (バッジはピル形、印は丸 7・線の丸・回るアイコン) にそろえる
+//   - 小さなバッジと状態の印を DESIGN.md (バッジはピル形、印は丸 7・線の丸・明滅する丸) にそろえる
 
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
