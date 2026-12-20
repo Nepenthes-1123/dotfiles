@@ -11,6 +11,7 @@
 //   - 文字の大きさを DESIGN.md の 11・12・13・15 にそろえる
 //   - アイコンのボタンを DESIGN.md (26 の正方形・角丸 8、触れると文字が accent) にそろえる
 //   - 小さなバッジと状態の印を DESIGN.md (バッジはピル形、印は丸 7・線の丸・明滅する丸) にそろえる
+//   - タブの背景 (hover・selected) を、色の層の opacity の transition でゆっくり変える (DESIGN.md の「反応と動き」)
 
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex, ScrollHandle } from "gpui-base";
@@ -21,6 +22,12 @@ function breath(key) {
   let h = 0;
   for (const ch of String(key ?? "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return { from: 0.3, to: 1, period: 3500 + (h % 2001) };
+}
+
+// 背景色は transition で動かせない (動かせるのは opacity・大きさ・位置だけ) ので、色の層を下に敷いて不透明度を動かす
+function wash(key, color, on, radius) {
+  return div().id(key).absolute().left(0).right(0).top(0).bottom(0).rounded(radius).bg(color)
+    .opacity(on ? 1 : 0).transition("opacity", { duration: on ? 200 : 450, easing: "ease-in-out" });
 }
 
 const SPARK = "\u{f0ae2}";
@@ -158,8 +165,10 @@ export default class Tabs extends View {
       return h_flex().id(`tab-${c.id}`).relative().h(29).px(12).gap(7).rounded(999).items_center().flex_none().text_size(13)
         // A rename or status dot on this or an earlier tab can push the active one out.
         .when(i <= active, el => el.on_size_change((_size, cx) => { this.scroll.scroll_to_item(active); cx.notify(); }))
-        .bg(c.active ? t.selected : "#00000000").text_color(c.active ? t.foreground : t.muted)
-        .when(!c.active, el => el.hover(s => s.bg(t.hover)))
+        .text_color(c.active ? t.foreground : t.muted)
+        .child(wash(`tab-${c.id}-selected`, t.selected, c.active, 999))
+        .child(wash(`tab-${c.id}-hover`, t.hover, !c.active && this.hotTab === c.id, 999))
+        .on_hover((on, cx) => { if (on) this.hotTab = c.id; else if (this.hotTab === c.id) this.hotTab = null; cx.notify(); })
         .on_mouse_down("left", (e, cx) => { cx.stop_propagation(); this.pressed = i; if (e.click_count === 2) run("tab.rename", { id: c.id }); })
         .on_mouse_up("left", () => {
           const from = this.pressed; this.pressed = null;
