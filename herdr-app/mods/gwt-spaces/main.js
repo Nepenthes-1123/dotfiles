@@ -29,6 +29,13 @@ import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, ScrollHandle } from "gpui-base";
 import { spaces, machines, panes, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window, layout, nextCommand, settings } from "herdr";
 
+// 同じ周期でそろって明滅すると機械的に見えるので、印ごとに速さを変える。描き直しで変わらないよう ID から決める
+function breath(key) {
+  let h = 0;
+  for (const ch of String(key ?? "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return { from: 0.3, to: 1, period: 3500 + (h % 2001) };
+}
+
 // LEADER f のラベル。wez-status が shared("jump") に { labels: { "<種類>:<id>": "a" }, typed } を置く。
 // 打ちかけのラベルに合わないものは出さない。行の作りを変えないよう、左端に重ねて描く
 function jumpBadge(key) {
@@ -123,8 +130,8 @@ function spaceAvatar(name) {
 }
 
 // A space speaks up only when something in it needs you.
-function stateMark(t, status) {
-  if (status === "working") return svg("mods/workspace-chrome/spinner.svg").size(12).text_color(t.working).spin(900);
+function stateMark(t, status, key) {
+  if (status === "working") return div().size(7).rounded(999).bg(t.working).loop("opacity", breath(key));
   if (status === "idle") return div().size(7).rounded(999).border(1.5).border_color(t.idle);
   if (status === "blocked" || status === "done") return div().size(7).rounded(999).bg(t[status]);
   return null;
@@ -830,7 +837,7 @@ export default class Spaces extends View {
       .when(!w.active, (el) => el.hover((s) => s.bg(t.hover)))
       .on_click(() => run("space.select", { id: w.id }))
       .child(div().text_color(w.active ? t.foreground : t.muted).child(String(i + 1)))
-      .when(Boolean(w.status), (el) => el.child(div().absolute().right(5).top(0).bottom(0).flex().items_center().child(stateMark(t, w.status))))
+      .when(Boolean(w.status), (el) => el.child(div().absolute().right(5).top(0).bottom(0).flex().items_center().child(stateMark(t, w.status, w.id))))
       .children(jumpBadge(`space:${w.id}`)));
   }
 

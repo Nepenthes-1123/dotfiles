@@ -8,6 +8,13 @@ import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
 import { agents, panes, spaces, run, theme, props, closeOverlay, settings } from "herdr";
 
+// 同じ周期でそろって明滅すると機械的に見えるので、印ごとに速さを変える。描き直しで変わらないよう ID から決める
+function breath(key) {
+  let h = 0;
+  for (const ch of String(key ?? "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return { from: 0.3, to: 1, period: 3500 + (h % 2001) };
+}
+
 const RANK = { blocked: 0, done: 1, working: 2, idle: 3, unknown: 4 };
 // 画面に出す言葉 (needs you・finished) でも引けるようにする
 const WORDS = { blocked: "blocked needs you", done: "done finished", working: "working", idle: "idle", unknown: "unknown" };
@@ -125,8 +132,8 @@ export default class AgentGoto extends View {
     return i;
   }
 
-  glyph(t, status) {
-    if (status === "working") return svg("mods/workspace-chrome/spinner.svg").size(12).flex_none().text_color(t.working).spin(900);
+  glyph(t, status, key) {
+    if (status === "working") return h_flex().w(12).flex_none().justify_center().child(div().size(7).rounded(999).bg(t.working).loop("opacity", breath(key)));
     if (!status) return div().w(12).flex_none().text_color(t.dim).child("›");
     const dot = div().size(7).rounded(999);
     return h_flex().w(12).flex_none().justify_center()
@@ -160,7 +167,7 @@ export default class AgentGoto extends View {
         .when(on, (el) => el.bg(t.selected).child(petal(t)))
         .when(!on, (el) => el.hover((s) => s.bg(t.hover)))
         .on_click(() => this.go(e))
-        .child(this.glyph(t, e.status))
+        .child(this.glyph(t, e.status, e.terminal))
         .child(
           v_flex()
             .flex_1()

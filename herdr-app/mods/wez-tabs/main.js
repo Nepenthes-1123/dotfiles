@@ -16,6 +16,13 @@ import { View, div, svg, image } from "gpui-kit";
 import { h_flex, ScrollHandle } from "gpui-base";
 import { spaces, panes, run, openOverlay, theme, window, shared, layout, settings } from "herdr";
 
+// 同じ周期でそろって明滅すると機械的に見えるので、印ごとに速さを変える。描き直しで変わらないよう ID から決める
+function breath(key) {
+  let h = 0;
+  for (const ch of String(key ?? "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return { from: 0.3, to: 1, period: 3500 + (h % 2001) };
+}
+
 const SPARK = "\u{f0ae2}";
 const SPARKLE = [SPARK, SPARK, "\u00b7", " "];
 const SPARKLE_MS = 320;
@@ -168,7 +175,7 @@ export default class Tabs extends View {
         .when(spark !== undefined, el => el.child(div().w(13).h(14).flex_none().flex().items_center().justify_center()
           .font_family(settings().font_family ?? "JetBrains Mono").text_size(14).text_color(t.accent)
           .child(SPARKLE[Math.floor((Date.now() - spark) / SPARKLE_MS)] ?? " ")))
-        .when(spark === undefined && c.status === "working", el => el.child(svg("mods/workspace-chrome/spinner.svg").size(12).flex_none().text_color(t.working).spin(900)))
+        .when(spark === undefined && c.status === "working", el => el.child(div().size(7).rounded(999).bg(t.working).loop("opacity", breath(c.id))))
         .when(spark === undefined && (c.status === "blocked" || c.status === "done"), el => el.child(div().size(7).rounded(999).bg(t[c.status])))
         // hover の text_color は子の svg に届かない (herdr-app 0.1.20) ので、触れているボタンを覚えて svg に色を付ける
         .when(c.active, el => el.child(div().id(`close-${c.id}`).size(18).flex().items_center().justify_center().rounded(4).hover(s => s.bg(t.hover)).on_hover((on, cx) => { if (on) this.hot = `close-${c.id}`; else if (this.hot === `close-${c.id}`) this.hot = null; cx.notify(); }).on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); run("tab.close", { id: c.id }); }).child(svg("mods/pane/close.svg").size(12).text_color(this.hot === `close-${c.id}` ? t.accent : t.dim))))

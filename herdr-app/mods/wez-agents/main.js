@@ -15,6 +15,13 @@ import { View, div, image, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { agents, terminals, panes, focused, spaces, run, theme, shared, setShared, setAgentOrder, openOverlay, closeOverlay, props, window, layout, settings } from "herdr";
 
+// 同じ周期でそろって明滅すると機械的に見えるので、印ごとに速さを変える。描き直しで変わらないよう ID から決める
+function breath(key) {
+  let h = 0;
+  for (const ch of String(key ?? "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return { from: 0.3, to: 1, period: 3500 + (h % 2001) };
+}
+
 // LEADER f のラベル。wez-status が shared("jump") に { labels: { "<種類>:<id>": "a" }, typed } を置く。
 // 打ちかけのラベルに合わないものは出さない。行の作りを変えないよう、左端に重ねて描く
 // 選んでいる行の花びら (DESIGN.md の選択の印)。Nerd Font の字形で UI のフォントには無いので端末のフォントで描き、
@@ -236,7 +243,7 @@ export default class Agents extends View {
         .when(l === "└" || l === "├", el => el.border_b(1.5).rounded_bl(6))))
       .when(Boolean(pic), el => el.child(div().mr(8).child(pic)))
       .child(div().flex_1().truncate().text_color(on ? t.foreground : t.muted).child(k.name || k.template || k.program?.name || k.address))
-      .child(this.status(t, { status: st }, compact));
+      .child(this.status(t, { status: st, address: k.address }, compact));
   }
 
   // compact: a ! for blocked where a header already says "Needs you".
@@ -256,7 +263,7 @@ export default class Agents extends View {
     if (spark !== undefined) return div().w(13).h(14).flex_none().flex().items_center().justify_center()
       .font_family(settings().font_family ?? "JetBrains Mono").text_size(14).text_color(t.accent)
       .child(SPARKLE[Math.floor((Date.now() - spark) / SPARKLE_MS)] ?? " ");
-    if (a.status === "working") return svg("mods/workspace-chrome/spinner.svg").size(12).mx(1).flex_none().text_color(t.working).spin(900);
+    if (a.status === "working") return div().size(7).mx(3).flex_none().rounded(4).bg(t.working).loop("opacity", breath(a.address));
     if (a.status === "blocked" && compact) return div().size(14).flex_none().rounded(999).bg(t.blocked + "26").text_size(11).font_bold().text_color(t.blocked).flex().items_center().justify_center().child("!");
     if (a.status === "blocked") return div().flex_none().px(6).h(18).rounded(999).bg(t.blocked + "26").text_size(11).font_semibold().text_color(t.blocked).flex().items_center().child("Needs you");
     // Idle: a ring; done: a dot.
