@@ -12,8 +12,9 @@
 //   - 文字の大きさを DESIGN.md の 11・12・13・15 にそろえる
 //   - アイコンのボタンを DESIGN.md (26 の正方形・角丸 8、触れると文字が accent) にそろえる
 //   - 小さなバッジと状態の印を DESIGN.md (バッジはピル形、印は丸 7・線の丸・明滅する丸) にそろえる
+//   - フォーカスのあるペーンの見出しに、上端から消えていく赤みを、opacity の transition でゆっくり出す (DESIGN.md の「反応と動き」)
 
-import { View, div, svg, image } from "gpui-kit";
+import { View, div, svg, image, Background, PathBuilder } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { panes, props, run, theme, home, layout, shared } from "herdr";
 
@@ -22,6 +23,16 @@ function breath(key) {
   let h = 0;
   for (const ch of String(key ?? "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return { from: 0.3, to: 1, period: 3500 + (h % 2001) };
+}
+
+// 背景のグラデーションは transition で動かせないので、グラデーションを描いた層の opacity を動かす
+const BLUSH = "#f199ab";
+const blushRect = PathBuilder.fill().move_to("0%", "0%").line_to("100%", "0%").line_to("100%", "100%").line_to("0%", "100%").close().build();
+function blush(key, on, bottom) {
+  return div().id(key).absolute().left(0).right(0).top(0).bottom(0)
+    .opacity(on ? 1 : 0).transition("opacity", { duration: on ? 1000 : 1600, easing: "ease-in-out" })
+    .child(globalThis.window.paint_path(blushRect, Background.linear_gradient(bottom ? 0 : 180, `${BLUSH}40`, `${BLUSH}00`))
+      .absolute().top(0).left(0).size_full());
 }
 
 // LEADER f のラベル。wez-status が shared("jump") に { labels: { "<種類>:<id>": "a" }, typed } を置く。
@@ -108,6 +119,7 @@ export default class Pane extends View {
       .when(!bottom, el => el.border_b(1))
       .border_color(t.border)
       .text_size(12)
+      .child(blush(`pane-blush-${pane}`, p.focused, bottom))
       .on_hover((hovered, cx) => { this.hovered = hovered; if (!hovered) this.hot = null; cx.notify(); })
       .on_click(() => run("pane.focus", { pane }))
       .when(Boolean(pic), (el) => el.child(pic))
