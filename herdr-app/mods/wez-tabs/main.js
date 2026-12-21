@@ -33,9 +33,15 @@ const meltSizes = new Map();
 function melt(key, text) {
   const s = meltSizes.get(key) ?? {};
   meltSizes.set(key, s);
-  const chars = [...String(text ?? "")];
-  let parts = [chars.join("")];
-  if (s.full > s.box + 0.5) {
+  const str = String(text ?? "");
+  if (s.text !== str) {
+    s.text = str;
+    delete s.full;
+  }
+  const chars = [...str];
+  let parts = [str];
+  const cut = s.full > s.box + 0.5;
+  if (cut) {
     const units = chars.map((ch) => (ch.codePointAt(0) > 0x2e7f ? 2 : 1));
     const px = s.full / units.reduce((a, b) => a + b, 0);
     parts = [""];
@@ -46,8 +52,6 @@ function melt(key, text) {
       else parts.push(div().opacity(Math.max(0.04, fade)).child(chars[i]));
       x += units[i] * px;
     }
-    // 見えない残りも置いておく。外すと測る全幅が縮み、切れていないと判断して描き直しを繰り返す
-    if (i < chars.length) parts.push(div().opacity(0).child(chars.slice(i).join("")));
   }
   const track = (field) => (size, cx) => {
     if (Math.abs((s[field] ?? 0) - size.width) > 0.5) {
@@ -56,7 +60,9 @@ function melt(key, text) {
     }
   };
   return h_flex().id(`${key}-melt`).min_w(0).overflow_hidden().whitespace_nowrap().on_size_change(track("box"))
-    .child(h_flex().id(`${key}-text`).flex_none().whitespace_nowrap().on_size_change(track("full"))
+    // 分けて描くと丸めで幅が 1px ほど変わり、その幅で切り方を決め直すと描き直しが止まらなくなる
+    // (その間はスクロールもクリックも効かない)。分けている間は、1 つで描いたときの幅に留める
+    .child(h_flex().id(`${key}-text`).flex_none().whitespace_nowrap().when(cut, (el) => el.w(s.full / (settings().zoom ?? 1))).on_size_change(track("full"))
       .children(parts.map((p) => (typeof p === "string" ? div().child(p) : p))));
 }
 
