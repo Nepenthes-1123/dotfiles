@@ -284,6 +284,17 @@
               }
             },
             {
+              "id": "undo-close",
+              "type": "block",
+              "size": {
+                "px": 0
+              },
+              "resizable": false,
+              "content": {
+                "mod": "undo-close"
+              }
+            },
+            {
               "id": "wez-status",
               "type": "block",
               "background": "chrome",

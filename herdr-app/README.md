@@ -46,6 +46,7 @@ herdr-app はそれを This computer として使う (`settings.json` の `"wsl"
 | `mods/gwt-spaces/` | サイドバーのスペース一覧。同梱の `spaces` mod の複製で、本体の clone (同梱版と同じ) や bare ルートのスペースを親にして worktree をツリーで並べ、worktree のスペースに `リポジトリ/ブランチ`、bare ルートのスペースに `リポジトリ` の名前を付ける。cd で別の場所に移ると付け直し、リポジトリの外や普通のリポジトリに出たら herdr の自動の名前に戻す。自分で付けた名前は変えない (ツリーの中ではブランチだけ表示)。親の行の右端のボタンでリポジトリごとに畳める。選んでいる行の頭に花びらの印を出す。ラベルジャンプのラベルも描き、`gwt-spaces.fold:<マシン名>` でマシンを開閉する。ブランチの GitHub の PR (番号。緑: open・灰: draft・桜: merged・赤: closed。同じブランチに PR がいくつもあれば open → draft → merged → closed の順、同じ状態なら新しいものを出す) と CI (✓ ✗ ●) を行の右に出し、クリックでブラウザに開く。PR の無いブランチは Actions の最新の実行を出す。`gh` が要る (リモートのマシンではログインシェルの PATH から探す)。行にマウスを載せると出る 📌 でスペースをピンし、一番上の「Pinned」にまとめる (agents のピンと同じ。LEADER 1〜9 の番号もピンが先になる)。親 (本体の clone や bare ルート) をピンすると worktree もツリーのまま一緒に移り、worktree だけピンするとツリーから抜けて上に出る。ピンは herdr-app の `shared` に残す (agents と違い herdr-core には残らない) | herdr のサイドバー |
 | `mods/agent-goto/` | エージェントとペーンの端末を探して移る (`LEADER s`)。TUI の Go to と同じく、開いた直後は `j`/`k` で行、`←`/`→` でスペース、`a`/`b`/`w`/`i`/`d` で状態 (すべて・blocked・working・idle・done) を絞り込み、`/` で文字の検索 (名前・スペース・タブ・フォルダ・状態の言葉) に入る | herdr の Go to (`prefix+g`) |
 | `mods/md-view/` | Markdown を右のペーンに整形して出す (`LEADER m`)。今のペーンのフォルダ (git の中は無視したものを除く) と、そのマシンの Obsidian の vault (nvim の obsidian.nvim と同じく `OBSIDIAN_VAULT_PATH`、無ければ `~/Documents/slip-box`。ログインシェルで読むので `.zprofile` などに書く) の `.md` から選ぶ。今のペーンの nvim で開いている `.md` は、今のバッファ (nvim)、ほかのバッファ (nvim buf) の順に一覧の先頭に出る (WSL などのマシンのみ。手元の Windows の nvim は見ない)。保存すると読み直し、相対リンクの `.md` と `[[ノート名]]` は同じペーンで辿り (`‹` `›` で戻る・進む)、http はブラウザで開く。front matter はコードとして、`> [!NOTE]` などの callout は絵文字と太字の見出しにして出す | (新規) |
+| `mods/undo-close/` | 閉じたペーンとタブを戻す (Rex の Undo Close)。閉じるときに端末を止めずに画面から外し (`terminal.park`)、`ctrl-shift-u` で閉じた順の逆に戻す。戻した端末は同じプロセスのままで、閉じていた間の出力とスクロールバックも残る。戻せるのは閉じてから 60 秒、新しいほうから 32 個まで。期限は herdr-core で動く見えない端末 (`sleep 60` の後に `hc kill`) が数えるので、アプリを閉じていても終わる。`keys.json` のペーン・タブを閉じるキーと、`wez-pane`・`wez-tabs` の閉じるボタンがこの mod を通る。レイアウトの下部バーに幅 0 のブロックとして置く | (新規) |
 | `mods/sakura-toast/` | 通知。同梱の `toast` mod の複製で、ゆっくり現れてゆっくり消える。アイコンの無い通知の頭は花にする。`layouts/wezterm.json` の `"toast"` で使う | (新規) |
 | `mods/sd-anim/` | 透過アニメーション。レイアウトのサイドバー下部のブロックに置く (`ctrl-shift-alt-b` の `layout.toggle:sd-anim` で表示を切り替え、レールに畳んでいる間は描かない) | `background.lua` の 3 層目 |
 | `upstream/` | 複製元にした同梱 mod (`<版>/<名前>/`) と、herdr-app の `LICENSE` (Apache-2.0)。リンクはしない | (新規) |
@@ -71,9 +72,10 @@ herdr-app 自体がマルチプレクサなので、`herdr.lua` の「herdr の�
 | `ctrl-1`〜`8` / `ctrl-9` | タブ選択 / 最後のタブ | `tab.select` / `wez-status.last-tab` |
 | `LEADER 1`〜`9` | herdr のワークスペース (WezTerm のタブは `ctrl-shift-1`〜`9`) | `space.select`。どちらも同じ動きになるので `LEADER` の方だけにした。`ctrl-shift-数字` は、Windows の GPUI が Shift を外した記号 (JIS 配列なら `ctrl-!`) として受け取るため、配列ごとに書き分けが要る |
 | `ctrl-shift-t` | 新しいタブ | `tab.new` |
-| `ctrl-shift-w` | タブを閉じる | `tab.close` (確認あり) |
+| `ctrl-shift-w` | タブを閉じる | `undo-close.close-tab` (確認なし。`ctrl-shift-u` で戻せる) |
 | `ctrl-,` / `ctrl-.` | 下に分割 / 右に分割 | `pane.split:down` / `pane.split:right` |
-| `ctrl-shift-q` | ペーンを閉じる | `pane.close` |
+| `ctrl-shift-q` | ペーンを閉じる | `undo-close.close` (`ctrl-shift-u` で戻せる) |
+| `ctrl-shift-u` | (新規) 閉じたペーン・タブを戻す | `undo-close.undo` |
 | `ctrl-shift-h/j/k/l`、`ctrl-shift-矢印` | ペーン移動 | `pane.go` |
 | `ctrl-alt-shift-h/j/k/l`、矢印 | ペーンのサイズ変更 | `pane.resize` (20px ずつ) |
 | `LEADER r` | リサイズモード | `wez-status` mod のリサイズモード (h/j/k/l・矢印、Esc・Enter・Ctrl+C で抜ける) |
@@ -107,6 +109,8 @@ herdr-app 自体がマルチプレクサなので、`herdr.lua` の「herdr の�
 
 mac 用の `cmd-` のキーも同じファイルに入れてある (WezTerm の `SUPER` と同じ)。
 
+`ctrl-shift-q` と `ctrl-shift-u` は `global` に加えて `terminal` にも書いている。Windows では端末にフォーカスがあると、`global` に書いただけではこの 2 つが効かなかった (キーは `ctrl-shift-q` の名前でアプリに届いていて、`ctrl-shift-t` などは効く。何が先に取っているかは分かっていない)。
+
 ## LEADER
 
 `ctrl-space` は `wez-status.leader` だけに割り当て、その後の 1 キーは `mods/wez-status/leader.json` で決める。
@@ -127,7 +131,7 @@ keys.json の連続キー (`"ctrl-space s"`) を使わないのは、GPUI が待
 | ステータスのバッテリー | mod からバッテリーを読めない | 無し |
 | コピーモードの単語の移動 (`w`/`b`/`e`)・`f`/`t` のジャンプ・`o`・矩形選択、`search_mode` のキーテーブル | herdr-app の選択のコマンドは上下左右・ページ・行頭行末・先頭末尾だけで、コピーモードは `wez-status` で組み立てている | 上下左右と行頭行末で動く。検索は `ctrl-shift-f` |
 | QuickSelect (`ctrl-shift-space`) | 無い | 無し |
-| 文字の選択 (`ctrl-shift-u`) | 無い | OS の文字入力 |
+| 文字の選択 (`ctrl-shift-u`) | 無い | OS の文字入力 (`ctrl-shift-u` は `undo-close` の戻すに使う) |
 | スクロールバックの消去 (`ctrl-shift-b`) | コマンドが無い | シェルで `clear` |
 | 設定の再読み込み (`ctrl-shift-r`) | herdr-app は保存すると自動で読み直す | 不要 |
 | デバッグ表示 (`ctrl-shift-d`) | 無い | 無し |
@@ -148,6 +152,7 @@ keys.json の連続キー (`"ctrl-space s"`) を使わないのは、GPUI が待
 - [ ] Spaces の行にマウスを載せると 📌 が出て、押すと「Pinned」に移る。親 (本体の clone や bare ルート) は worktree ごと移り、もう一度押すと元の場所に戻る。再起動してもピンが残る
 - [ ] `ctrl-shift-x` のコピーモードで、動かすとカーソル (1 文字の選択) が動き、`v` で範囲を選んで `y` でコピーできる。抜けると選択が消える
 - [ ] `ctrl-9` で最後のタブに移る
+- [ ] ペーンのヘッダーの × とタブバーの × で閉じたものも `ctrl-shift-u` で戻る
 - [ ] nvim で `.md` を開いたペーンで `LEADER m` を押すと、そのファイルが先頭 (nvim) で選ばれている
 - [ ] `LEADER m` で `.md` を選ぶと右のペーンに出て、nvim で保存すると 1 秒ほどで変わる。`[[ノート名]]` と相対リンクで移り、`‹` で戻れる
 - [ ] `LEADER r` のリサイズモードで h/j/k/l が効き、Esc でキー入力がペーンに戻る

@@ -14,6 +14,7 @@
 //   - 小さなバッジと状態の印を DESIGN.md (バッジはピル形、印は丸 7・線の丸・明滅する丸) にそろえる
 //   - フォーカスのあるペーンの見出しに、上端から消えていく赤みを、opacity の transition でゆっくり出す。
 //     マウスが乗った見出しには半分の濃さで出し、作業中は濃さをゆっくり上下させる (DESIGN.md の「反応と動き」)
+//   - 閉じるボタンを pane.close から undo-close.close にする (閉じたペーンを戻せるようにする)
 
 import { View, div, svg, image, Background, PathBuilder } from "gpui-kit";
 import { h_flex } from "gpui-base";
@@ -137,7 +138,7 @@ export default class Pane extends View {
         .child(this.button(t, `ph-r-${pane}`, "split-right", "pane.split", { direction: "right", pane }))
         .child(this.button(t, `ph-d-${pane}`, "split-down", "pane.split", { direction: "down", pane }))
         .child(this.button(t, `ph-z-${pane}`, p.zoomed ? "unzoom" : "zoom", "pane.zoom", { pane }))
-        .child(this.button(t, `ph-x-${pane}`, "close", "pane.close", { pane })))
+        .child(this.button(t, `ph-x-${pane}`, "close", `undo-close.close:${pane}`, {})))
       .children(jumpBadge(`pane:${pane}`));
   }
 }

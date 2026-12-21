@@ -13,6 +13,7 @@
 //   - 小さなバッジと状態の印を DESIGN.md (バッジはピル形、印は丸 7・線の丸・明滅する丸) にそろえる
 //   - タブの背景 (hover・selected) を、色の層の opacity の transition でゆっくり変える (DESIGN.md の「反応と動き」)
 //   - 入りきらない名前を「…」で切らず、見えている末尾をだんだん薄くして消す (DESIGN.md の「形」)
+//   - 閉じるボタンを tab.close から undo-close.close-tab にする (閉じたタブを戻せるようにする)
 
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex, ScrollHandle } from "gpui-base";
@@ -229,7 +230,7 @@ export default class Tabs extends View {
         .when(spark === undefined && c.status === "working", el => el.child(div().size(7).rounded(999).bg(t.working).loop("opacity", breath(c.id))))
         .when(spark === undefined && (c.status === "blocked" || c.status === "done"), el => el.child(div().size(7).rounded(999).bg(t[c.status])))
         // hover の text_color は子の svg に届かない (herdr-app 0.1.20) ので、触れているボタンを覚えて svg に色を付ける
-        .when(c.active, el => el.child(div().id(`close-${c.id}`).size(18).flex().items_center().justify_center().rounded(4).hover(s => s.bg(t.hover)).on_hover((on, cx) => { if (on) this.hot = `close-${c.id}`; else if (this.hot === `close-${c.id}`) this.hot = null; cx.notify(); }).on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); run("tab.close", { id: c.id }); }).child(svg("mods/pane/close.svg").size(12).text_color(this.hot === `close-${c.id}` ? t.accent : t.dim))))
+        .when(c.active, el => el.child(div().id(`close-${c.id}`).size(18).flex().items_center().justify_center().rounded(4).hover(s => s.bg(t.hover)).on_hover((on, cx) => { if (on) this.hot = `close-${c.id}`; else if (this.hot === `close-${c.id}`) this.hot = null; cx.notify(); }).on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); run(`undo-close.close-tab:${c.id}`); }).child(svg("mods/pane/close.svg").size(12).text_color(this.hot === `close-${c.id}` ? t.accent : t.dim))))
         .children(jumpBadge(`tab:${c.id}`));
     };
     const root = layout(), sidebar = find(root, "sidebar"), w = window();

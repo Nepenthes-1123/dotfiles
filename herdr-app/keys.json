@@ -18,8 +18,8 @@
     "cmd-p": "app.palette",
     "ctrl-shift-t": "tab.new",
     "cmd-t": "tab.new",
-    "ctrl-shift-w": "tab.close",
-    "cmd-w": "tab.close",
+    "ctrl-shift-w": "undo-close.close-tab",
+    "cmd-w": "undo-close.close-tab",
     "ctrl-shift-z": "pane.zoom",
     "cmd-z": "pane.zoom",
 
@@ -60,13 +60,17 @@
 
     "ctrl-,": "pane.split:down",
     "ctrl-.": "pane.split:right",
-    "ctrl-shift-q": "pane.close",
-    "cmd-q": "pane.close",
+    "ctrl-shift-q": "undo-close.close",
+    "cmd-q": "undo-close.close",
+    "ctrl-shift-u": "undo-close.undo",
+    "cmd-u": "undo-close.undo",
 
     "ctrl-space": "wez-status.leader",
     "ctrl-shift-alt-b": "layout.toggle:sd-anim"
   },
   "terminal": {
+    "ctrl-shift-q": "undo-close.close",
+    "ctrl-shift-u": "undo-close.undo",
     "ctrl-shift-c": "terminal.copy",
     "cmd-c": "terminal.copy",
     "ctrl-insert": "terminal.copy",
