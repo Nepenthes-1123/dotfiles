@@ -27,6 +27,7 @@
 //   - 行の背景 (hover・selected) を、色の層の opacity の transition でゆっくり変える (DESIGN.md の「反応と動き」)
 //   - マシンの見出しが出ていないとき (リモートのマシンが無いとき) は、畳んだ状態があっても 60 秒ごとの見直しを止めない
 //   - 一覧の大きさが変わったときだけ、選んでいる行が見えるようにスクロールする (同梱版は大きさの知らせのたびに戻す)
+//   - 折り畳みやピンのボタンが出る行では、名前とブランチ・PR の欄を縮めてボタンを行の中に収める
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, ScrollHandle } from "gpui-base";
@@ -119,6 +120,7 @@ const RAIL_CELL = 32;
 const PETAL = "\u{f1885}";
 // A space's name and its git tail never shrink below this, so a short one ("api")
 // stays readable instead of turning into an ellipsis next to a long branch.
+// 折り畳みやピンのボタンが出る行では守らない。サイドバーは 160px が最小で、守るとボタンが右へ押し出されて押せない
 const SIDE_MIN = 48;
 const railCell = (el) => h_flex().flex_none().justify_center().child(el);
 const where = (s, ps) => JSON.stringify([s.machine ?? null, place(s, ps)]);
@@ -745,7 +747,7 @@ export default class Spaces extends View {
   // branch goes when the name already says it (a worktree is named after its branch),
   // and master/main go: nearly every space is on one. When the row is full, it
   // and the name both start from their text's width and give way in proportion.
-  gitTail(g, tree, name, t) {
+  gitTail(g, tree, name, t, roomy) {
     const raw = g.bare ? "" : g.branch ?? "detached";
     const fullName = name.toLowerCase();
     const emoji = EMOJI.exec(name)?.[0];
@@ -760,7 +762,8 @@ export default class Spaces extends View {
     const where = [repo, branch].filter(Boolean).join(" \u00b7 ");
     return h_flex()
       .flex_auto()
-      .min_w(where ? SIDE_MIN : 0)
+      .min_w(where && roomy ? SIDE_MIN : 0)
+      .overflow_hidden()
       .gap(5)
       .justify_end()
       .items_center()
@@ -807,6 +810,7 @@ export default class Spaces extends View {
 
   row({ w, i, g, tree, kids, pinned }, t) {
     const on = w.active;
+    const roomy = !(kids > 0) && this.hovered !== w.id;
     const name = tree && g && w.name.startsWith(`${g.name}/`) ? w.name.slice(g.name.length + 1) : w.name;
     const fromIndex = this.pressed === null ? -1 : spaces().findIndex(s => s.id === this.pressed);
     const colors = shared("space.colors") ?? {};
@@ -864,8 +868,8 @@ export default class Spaces extends View {
           .items_center()
           .when(Boolean(tree), el => el.pl(22).child(svg("mods/workspace-chrome/branch.svg").size(13).flex_none().text_color(t.dim)))
           .when(!tree, el => el.child(h_flex().size(18).flex_none().rounded(4).bg(fill).items_center().justify_center().text_size(11).font_bold().text_color(t.accent_foreground).child(spaceAvatar(w.name))))
-          .child(melt(`space-${w.id}-name`, name).flex_initial().min_w(SIDE_MIN).text_color(t.foreground))
-          .child(g ? this.gitTail(g, tree, name, t) : div().flex_1())
+          .child(melt(`space-${w.id}-name`, name).flex_initial().min_w(roomy ? SIDE_MIN : 0).text_color(t.foreground))
+          .child(g ? this.gitTail(g, tree, name, t, roomy) : div().flex_1())
           .when(kids > 0, (el) => el.child(this.foldButton(w, g.repo, kids, t)))
           .when(this.hovered === w.id, (el) => el.child(this.pinButton(w, pinned, t))),
       )
