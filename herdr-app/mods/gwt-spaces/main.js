@@ -28,6 +28,7 @@
 //   - マシンの見出しが出ていないとき (リモートのマシンが無いとき) は、畳んだ状態があっても 60 秒ごとの見直しを止めない
 //   - 一覧の大きさが変わったときだけ、選んでいる行が見えるようにスクロールする (同梱版は大きさの知らせのたびに戻す)
 //   - 折り畳みやピンのボタンが出る行では、名前とブランチ・PR の欄を縮めてボタンを行の中に収める
+//   - 一覧のスクロールバーを、いつも出すのではなくマウスが乗ったときだけ出す
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, ScrollHandle } from "gpui-base";
@@ -927,7 +928,8 @@ export default class Spaces extends View {
         .child(div().id("space-new").size(26).flex_none().flex().items_center().justify_center().rounded(8).hover(s => s.bg(t.hover))
           .on_hover((on, cx) => { if (on) this.hot = "space-new"; else if (this.hot === "space-new") this.hot = null; cx.notify(); })
           .on_click(() => run("space.new")).child(svg("mods/workspace-chrome/plus.svg").size(14).text_color(this.hot === "space-new" ? t.accent : t.dim))))
-      .child(v_flex().flex_1().min_h(0).px(collapsed ? 0 : 8).pb(14).overflow_y_scrollbar().mode("always").track_scroll(this.scroll)
+      // ID が無いと、行に触れるたびの描き直しでスクロールバーの「マウスが乗っている」状態が消え、バーが出たり消えたりする
+      .child(v_flex().id("sp-list").flex_1().min_h(0).px(collapsed ? 0 : 8).pb(14).overflow_y_scrollbar().mode("hover").track_scroll(this.scroll)
         // A block above (another mod's) growing, or the window resizing, shrinks this list and can push the active space out.
         // herdr-app 0.1.21 は大きさが変わらなくても知らせてくる (スクロールの後など)。そのたびに戻すと、スクロールしても選んでいる行へ引き戻される
         .on_size_change((size, cx) => {
