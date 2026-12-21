@@ -26,6 +26,7 @@
 //   - 小さなバッジと状態の印を DESIGN.md (バッジはピル形、印は丸 7・線の丸・明滅する丸) にそろえる
 //   - 行の背景 (hover・selected) を、色の層の opacity の transition でゆっくり変える (DESIGN.md の「反応と動き」)
 //   - マシンの見出しが出ていないとき (リモートのマシンが無いとき) は、畳んだ状態があっても 60 秒ごとの見直しを止めない
+//   - 一覧の大きさが変わったときだけ、選んでいる行が見えるようにスクロールする (同梱版は大きさの知らせのたびに戻す)
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, ScrollHandle } from "gpui-base";
@@ -220,6 +221,7 @@ export default class Spaces extends View {
     this.over = null;
     this.scroll = ScrollHandle.new(); // the list's position: the active space is brought into view through it
     this.activeAt = -1; // the active space's place among the list's children (headers and rows), -1 when not drawn
+    this.listSize = null; // 一覧の前の大きさ。変わったときだけ選んでいる行へ戻す
     this.machines = [];
     try {
       this.reconnecting = JSON.parse(localStorage.getItem("machines.reconnecting") ?? "{}");
@@ -917,7 +919,13 @@ export default class Spaces extends View {
           .on_click(() => run("space.new")).child(svg("mods/workspace-chrome/plus.svg").size(14).text_color(this.hot === "space-new" ? t.accent : t.dim))))
       .child(v_flex().flex_1().min_h(0).px(collapsed ? 0 : 8).pb(14).overflow_y_scrollbar().mode("always").track_scroll(this.scroll)
         // A block above (another mod's) growing, or the window resizing, shrinks this list and can push the active space out.
-        .on_size_change((_size, cx) => { if (this.activeAt >= 0) { this.scroll.scroll_to_item(this.activeAt); cx.notify(); } })
+        // herdr-app 0.1.21 は大きさが変わらなくても知らせてくる (スクロールの後など)。そのたびに戻すと、スクロールしても選んでいる行へ引き戻される
+        .on_size_change((size, cx) => {
+          const last = this.listSize;
+          if (last && Math.abs(last.width - size.width) < 0.5 && Math.abs(last.height - size.height) < 0.5) return;
+          this.listSize = size;
+          if (this.activeAt >= 0) { this.scroll.scroll_to_item(this.activeAt); cx.notify(); }
+        })
         .on_mouse_up("left", (_e, cx) => { this.pressed = null; cx.notify(); })
         .children(list));
   }
