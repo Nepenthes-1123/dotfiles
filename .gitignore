@@ -148,6 +148,8 @@ wezterm/.wezterm/assets/
 !herdr-app/mods/sakura-toast/mod.json
 !herdr-app/mods/undo-close/main.js
 !herdr-app/mods/undo-close/mod.json
+!herdr-app/mods/wez-menu/main.js
+!herdr-app/mods/wez-menu/mod.json
 !herdr-app/upstream/LICENSE
 !herdr-app/upstream/0.1.18/tabs/main.js
 !herdr-app/upstream/0.1.18/tabs/mod.json
@@ -161,6 +163,8 @@ wezterm/.wezterm/assets/
 !herdr-app/upstream/0.1.20/toast/mod.json
 !herdr-app/upstream/0.1.20/worktree/main.js
 !herdr-app/upstream/0.1.20/worktree/mod.json
+!herdr-app/upstream/0.1.21/menu/main.js
+!herdr-app/upstream/0.1.21/menu/mod.json
 
 # starship セッティング
 !starship/starship.toml

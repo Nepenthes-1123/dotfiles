@@ -22,6 +22,7 @@
   "theme": { "light": "sakura", "dark": "sakura" },
   "toast": "sakura-toast",
   "link_handlers": ["file-view", "md-view"],
+  "terminal_menu": "wez-menu",
   "colors": {
     "background": "#1d191b00",
     "canvas": "#251f2200",

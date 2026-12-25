@@ -37,7 +37,7 @@ herdr-app はそれを This computer として使う (`settings.json` の `"wsl"
 | `settings.json` | フォント・行の高さ・テーマ | `.wezterm.lua` |
 | `themes/sakura.json` | Sakura の配色。端末の 16 色と UI の色をそろえた herdr-app だけの色で、WezTerm の Sakura (iTerm2-Color-Schemes) とは違う。決まりは `DESIGN.md` | `color_scheme`、`colors.lua` |
 | `DESIGN.md` | 見た目の決まり (色・形・反応と動き・記号)。mod を書くときに合わせる | (新規) |
-| `layouts/wezterm.json` | 下にタブバーと右ステータス、サイドバーは細いレールで始める、非アクティブペーンを暗く、背景の透過、通知は `sakura-toast` で描く、端末の Ctrl+クリックは `file-view`・`md-view` の順に渡す (`link_handlers`)。ペインの間隔・角・背景の濃さ・フォーカス枠の太さ・下のステータス行は Settings → Look で選べる (選んだ値は `settings.json` の `layouts.wezterm`) | `format.lua`、`background.lua` |
+| `layouts/wezterm.json` | 下にタブバーと右ステータス、サイドバーは細いレールで始める、非アクティブペーンを暗く、背景の透過、通知は `sakura-toast` で描く、端末の Ctrl+クリックは `file-view`・`md-view` の順に渡す (`link_handlers`)。端末の右クリックメニューは `wez-menu` で出す (`terminal_menu`)。ペインの間隔・角・背景の濃さ・フォーカス枠の太さ・下のステータス行は Settings → Look で選べる (選んだ値は `settings.json` の `layouts.wezterm`) | `format.lua`、`background.lua` |
 | `mods/wez-status/` | 右ステータス (モード表示と時刻)、LEADER モード (`leader.json`)、リサイズモード、デタッチ、ラベルジャンプ (`LEADER f`)、サイドバーの折りたたみ、ワークツリーのダイアログを開く | `status.lua`、`leader`、`key_tables.resize_pane` |
 | `mods/wez-tabs/` | 下のタブバー。同梱の `tabs` mod の複製で、最小化・最大化・閉じるのボタンを描かない (`Alt+F4`・`Win+↑`/`↓`・タブバーのダブルクリックで代わりになる)。ズーム中のタブには Nerd Font の虫眼鏡を出す。タブはピル形で、選んだタブを桜色で色づける。エージェントの作業が終わった瞬間に、タブの状態の印の場所で星が一度またたく。ラベルジャンプのラベルも描く | `window_decorations = "RESIZE"` |
 | `mods/wez-pane/` | ペーンのヘッダー。同梱の `pane` mod の複製で、ラベルジャンプのラベルを描く | (新規) |
@@ -47,14 +47,15 @@ herdr-app はそれを This computer として使う (`settings.json` の `"wsl"
 | `mods/agent-goto/` | エージェントとペーンの端末を探して移る (`LEADER s`)。TUI の Go to と同じく、開いた直後は `j`/`k` で行、`←`/`→` でスペース、`a`/`b`/`w`/`i`/`d` で状態 (すべて・blocked・working・idle・done) を絞り込み、`/` で文字の検索 (名前・スペース・タブ・フォルダ・状態の言葉) に入る | herdr の Go to (`prefix+g`) |
 | `mods/md-view/` | Markdown を右のペーンに整形して出す (`LEADER m`)。今のペーンのフォルダ (git の中は無視したものを除く) と、そのマシンの Obsidian の vault (nvim の obsidian.nvim と同じく `OBSIDIAN_VAULT_PATH`、無ければ `~/Documents/slip-box`。ログインシェルで読むので `.zprofile` などに書く) の `.md` から選ぶ。今のペーンの nvim で開いている `.md` は、今のバッファ (nvim)、ほかのバッファ (nvim buf) の順に一覧の先頭に出る (WSL などのマシンのみ。手元の Windows の nvim は見ない)。保存すると読み直し、相対リンクの `.md` と `[[ノート名]]` は同じペーンで辿り (`‹` `›` で戻る・進む)、http はブラウザで開く。front matter はコードとして、`> [!NOTE]` などの callout は絵文字と太字の見出しにして出す。端末で `.md` を Ctrl+クリックしても、クリックしたペーンの右に開く (同じタブの md-view のペーンは閉じてから開く) | (新規) |
 | `mods/file-view/` | 端末で Ctrl+クリックした画像 (png・jpg・gif・webp・bmp・svg) と CSV・TSV を、クリックしたペーンの右に出す。画像はペーンに合わせた大きさで出し (画素の絵は原寸より大きくしない)、見出しの `Fit` / `100%` で原寸と切り替える。CSV・TSV は表にして、見出しの行を残したまま縦に送り、数字だけの列は右に寄せる (先頭 4 MiB まで)。どちらも書き換えると読み直す。同じタブで別のファイルを開くと、前の file-view のペーンを閉じてから開く。`image()` はアプリのフォルダの中しか読めないので、画像は `mods/file-view/.cache/` に写してから出し、ペーンを閉じると消す (消し損ねた写しは 1 日で消す) | (新規) |
-| `mods/undo-close/` | 閉じたペーンとタブを戻す (Rex の Undo Close)。閉じるときに端末を止めずに画面から外し (`terminal.park`)、`ctrl-shift-u` で閉じた順の逆に戻す。戻した端末は同じプロセスのままで、閉じていた間の出力とスクロールバックも残る。戻せるのは閉じてから 60 秒、新しいほうから 32 個まで。期限は herdr-core で動く見えない端末 (`sleep 60` の後に `hc kill`) が数えるので、アプリを閉じていても終わる。`keys.json` のペーン・タブを閉じるキーと、`wez-pane`・`wez-tabs` の閉じるボタンがこの mod を通る。レイアウトの下部バーに幅 0 のブロックとして置く | (新規) |
+| `mods/undo-close/` | 閉じたペーンとタブを戻す (Rex の Undo Close)。閉じるときに端末を止めずに画面から外し (`terminal.park`)、`ctrl-shift-u` で閉じた順の逆に戻す。戻した端末は同じプロセスのままで、閉じていた間の出力とスクロールバックも残る。戻せるのは閉じてから 60 秒、新しいほうから 32 個まで。期限は herdr-core で動く見えない端末 (`sleep 60` の後に `hc kill`) が数えるので、アプリを閉じていても終わる。`keys.json` のペーン・タブを閉じるキーと、`wez-pane`・`wez-tabs` の閉じるボタン、`wez-menu` の Close がこの mod を通る。レイアウトの下部バーに幅 0 のブロックとして置く | (新規) |
+| `mods/wez-menu/` | 右クリックメニュー。同梱の `menu` mod の複製で、タブの Close とペーンの Close pane を `undo-close` を通して閉じ、`ctrl-shift-u` で戻せるようにする。`wez-tabs`・`gwt-spaces` の右クリックと、レイアウトの `terminal_menu` で使う | (新規) |
 | `mods/sakura-toast/` | 通知。同梱の `toast` mod の複製で、ゆっくり現れてゆっくり消える。アイコンの無い通知の頭は花にする。`layouts/wezterm.json` の `"toast"` で使う | (新規) |
 | `mods/sd-anim/` | 透過アニメーション。レイアウトのサイドバー下部のブロックに置く (`ctrl-shift-alt-b` の `layout.toggle:sd-anim` で表示を切り替え、レールに畳んでいる間は描かない) | `background.lua` の 3 層目 |
 | `upstream/` | 複製元にした同梱 mod (`<版>/<名前>/`) と、herdr-app の `LICENSE` (Apache-2.0)。リンクはしない | (新規) |
 
 ## 本家の更新を取り込む
 
-同梱 mod は起動のたびに herdr-app の版に戻るが、複製 (`wez-tabs`・`wez-pane`・`wez-agents`・`gwt-spaces`・`gwt-worktree`・`sakura-toast`) は更新されない。そのままでも動き続けるので、取り込むのは本家の新しい機能が欲しいときか、API が変わって壊れたときだけでよい。
+同梱 mod は起動のたびに herdr-app の版に戻るが、複製 (`wez-tabs`・`wez-pane`・`wez-agents`・`gwt-spaces`・`gwt-worktree`・`sakura-toast`・`wez-menu`) は更新されない。そのままでも動き続けるので、取り込むのは本家の新しい機能が欲しいときか、API が変わって壊れたときだけでよい。
 
 1. 本家が何を変えたかを見る (dotfiles の `herdr-app/` で): `git diff --no-index upstream/0.1.18/tabs/main.js ~/.config/herdr-app/mods/tabs/main.js` (Windows のフォルダは `/mnt/c/Users/<ユーザー>/.config/herdr-app/mods/`)
 2. 小さな変更なら、複製に手で当てる。大きく書き換わっていたら、`herdr-app do mod.clone '{"name":"tabs","as":"tabs-new"}'` で複製し直し、複製の冒頭の「同梱版からの変更」を当て直してから元の名前に差し替える

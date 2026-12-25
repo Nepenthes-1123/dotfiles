@@ -29,6 +29,7 @@
 //   - 一覧の大きさが変わったときだけ、選んでいる行が見えるようにスクロールする (同梱版は大きさの知らせのたびに戻す)
 //   - 折り畳みやピンのボタンが出る行では、名前とブランチ・PR の欄を縮めてボタンを行の中に収める
 //   - 一覧のスクロールバーを、いつも出すのではなくマウスが乗ったときだけ出す
+//   - 右クリックのメニューを wez-menu (閉じるときに undo-close を通す複製) にする
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, ScrollHandle } from "gpui-base";
@@ -538,7 +539,7 @@ export default class Spaces extends View {
 
   menu(w) {
     // A popup is as tall as its items; height is only the most.
-    openOverlay({ mod: "menu", kind: "popup", width: 200, height: 260, props: { tab: "space", target: { id: w.id } } });
+    openOverlay({ mod: "wez-menu", kind: "popup", width: 200, height: 260, props: { tab: "space", target: { id: w.id } } });
   }
 
   orderingDue(now) {
