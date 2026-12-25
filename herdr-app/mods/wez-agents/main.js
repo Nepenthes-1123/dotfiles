@@ -13,6 +13,7 @@
 //   - 選んでいる行を DESIGN.md (selected と頭の花びら) にそろえる
 //   - 入りきらない名前を「…」で切らず、見えている末尾をだんだん薄くして消す (DESIGN.md の「形」)
 //   - 一覧のスクロールバーを、いつも出すのではなくマウスが乗ったときだけ出す
+//   - 名前の後ろの「· タブの名前」は、名前を全部出してなお余る幅があるときだけ出す
 
 import { View, div, image, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
@@ -153,6 +154,8 @@ const SORTS = [
 const sortOf = () => SORTS.find((s) => s.id === shared("agents.sort")) ?? SORTS[0];
 const SECTION = { 4: "Needs you", 3: "Done", 2: "Working", 1: "Idle" };
 const SECTION_STATUS = { 4: "blocked", 3: "done", 2: "working" };
+// 「· タブの名前」を出すのに要る幅。これより狭いと薄く消える部分しか見えず、名前の幅を奪うだけになる
+const DETAIL_MIN = 40;
 
 function duration(ms) {
   const m = Math.floor(ms / 60000);
@@ -180,6 +183,7 @@ export default class Agents extends View {
     if (!this.pendingPins.length) localStorage.removeItem("pins");
     this.migratingPins = new Set();
     this.sparks = new Map();
+    this.rooms = new Map(); // エージェント -> 名前と「· タブの名前」を並べる欄の幅 (window px)
     cx.timer.every(30000, (cx) => cx.notify());
   }
 
@@ -451,6 +455,12 @@ export default class Agents extends View {
       // Without a space header above (priority, pinned) the row names its space.
       const full = byPriority || isPinned;
       const name = full ? a.space_name || label(a) : more ?? (/^\d+$/.test(label(a)) ? a.program?.name || label(a) : label(a));
+      // 名前と並べると、細い欄では後ろの部分が見えないまま名前を削る。名前の幅は melt が測った文字の幅で見る
+      const zoom = settings().zoom ?? 1;
+      const room = this.rooms.get(a.address);
+      const nameWidth = meltSizes.get(`ag-${a.address}-name`)?.full;
+      const withMore = full && Boolean(more) && room !== undefined && nameWidth !== undefined
+        && room - Math.min(nameWidth, 120 * zoom) - 5 * zoom >= DETAIL_MIN * zoom;
       return h_flex()
         .id(`ag-${a.address}`)
         .relative()
@@ -477,9 +487,14 @@ export default class Agents extends View {
             this.folded.has(a.address) ? this.folded.delete(a.address) : this.folded.add(a.address);
             cx.notify();
           })).child(pic)))
-        .child(h_flex().flex_1().min_w(0).gap(5).items_center()
-          .child(melt(`ag-${a.address}-name`, name).max_w(full && more ? 120 : 200).text_color(idle ? t.muted : t.foreground))
-          .when(full && Boolean(more), el => el.child(melt(`ag-${a.address}-more`, `\u00b7 ${more}`).flex_1().text_color(t.dim))))
+        .child(h_flex().id(`ag-${a.address}-text`).flex_1().min_w(0).gap(5).items_center()
+          .on_size_change((size, cx) => {
+            if (Math.abs((this.rooms.get(a.address) ?? -1) - size.width) <= 0.5) return;
+            this.rooms.set(a.address, size.width);
+            cx.notify();
+          })
+          .child(melt(`ag-${a.address}-name`, name).max_w(withMore ? 120 : 200).text_color(idle ? t.muted : t.foreground))
+          .when(withMore, el => el.child(melt(`ag-${a.address}-more`, `\u00b7 ${more}`).flex_1().text_color(t.dim))))
         .when(Boolean(machine), el => el.child(div().text_size(11).text_color(t.dim).child(machine)))
         .when(subs.length > 0, el => el.child(fold(a, subs)))
         .when(this.hovered === a.address, el => el.child(pin))
