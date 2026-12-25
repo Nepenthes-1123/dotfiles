@@ -14,7 +14,10 @@
 //   - タブの背景 (hover・selected) を、色の層の opacity の transition でゆっくり変える (DESIGN.md の「反応と動き」)
 //   - 入りきらない名前を「…」で切らず、見えている末尾をだんだん薄くして消す (DESIGN.md の「形」)
 //   - 閉じるボタンを tab.close から undo-close.close-tab にする (閉じたタブを戻せるようにする)
+//   - 閉じるボタンの場所をすべてのタブに取り、選んだタブと触れているタブにだけ見せる
 //   - 右クリックのメニューを、閉じるときに undo-close を通す wez-menu にする
+//   - 入りきらないタブのスクロールバーを出さない (タブに重なり、つかむとタブのドラッグになる)。横のホイールでスクロールする
+//   - タブをドラッグしている間、入る場所に線を出し、動かすタブを薄くする
 
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex, ScrollHandle } from "gpui-base";
@@ -117,6 +120,8 @@ function label(tab, lead) {
 export default class Tabs extends View {
   init() {
     this.pressed = null;
+    this.over = null;
+    this.sizes = new Map(); // tab-<id> と tab-scroll -> 前の大きさ。変わったときだけ選んでいるタブへ戻す
     this.scroll = ScrollHandle.new();
     try { this.panels = JSON.parse(localStorage.getItem("panels") ?? "{}"); } catch { this.panels = {}; }
     if (!this.panels || typeof this.panels !== "object" || Array.isArray(this.panels)) this.panels = {};
@@ -138,6 +143,8 @@ export default class Tabs extends View {
   // 25 px) switches one tab, a longer swipe keeps going a tab per 60 px, at
   // most one every 100 ms so each shows.
   wheel(e) {
+    // 横のホイール (Shift+ホイールを含む) はタブの列のスクロールに任せる
+    if (e.modifiers?.shift || Math.abs(e.delta.x) > Math.abs(e.delta.y)) return;
     if (e.delta_lines) {
       if (e.delta_lines.y) run(e.delta_lines.y > 0 ? "tab.prev" : "tab.next");
       return;
@@ -184,6 +191,15 @@ export default class Tabs extends View {
     localStorage.setItem("panels", JSON.stringify(this.panels));
   }
 
+  // herdr-app 0.1.21 は大きさが変わらなくても知らせてくる (スクロールの後など)。そのたびに戻すと、
+  // 横にスクロールしても選んでいるタブへ引き戻される
+  resized(key, size) {
+    const last = this.sizes.get(key);
+    if (last && Math.abs(last.width - size.width) < 0.5 && Math.abs(last.height - size.height) < 0.5) return false;
+    this.sizes.set(key, size);
+    return true;
+  }
+
   render(cx) {
     const t = theme();
     const before = this.statuses;
@@ -199,6 +215,7 @@ export default class Tabs extends View {
       if (active >= 0) this.scroll.scroll_to_item(active);
     }
     const stop = (_e, cx) => cx.stop_propagation();
+    const dragging = this.pressed !== null && this.over !== null && this.over !== this.pressed;
     const button = (id, label, action) => div().id(id).size(26).flex_none().flex().items_center().justify_center().rounded(8).text_color(t.dim).hover(s => s.bg(t.hover).text_color(t.accent))
       .on_mouse_down("left", stop).on_click(action).child(label);
     const item = (c, i) => {
@@ -208,18 +225,32 @@ export default class Tabs extends View {
       const spark = this.sparks.get(c.id);
       return h_flex().id(`tab-${c.id}`).relative().h(29).px(12).gap(7).rounded(999).items_center().flex_none().text_size(13)
         // A rename or status dot on this or an earlier tab can push the active one out.
-        .when(i <= active, el => el.on_size_change((_size, cx) => { this.scroll.scroll_to_item(active); cx.notify(); }))
+        .when(i <= active, el => el.on_size_change((size, cx) => { if (!this.resized(`tab-${c.id}`, size)) return; this.scroll.scroll_to_item(active); cx.notify(); }))
         .text_color(c.active ? t.foreground : t.muted)
         .child(wash(`tab-${c.id}-selected`, t.selected, c.active, 999))
         .child(wash(`tab-${c.id}-hover`, t.hover, !c.active && this.hotTab === c.id, 999))
+        .when(dragging && this.pressed === i, el => el.opacity(0.5))
+        .when(dragging && this.over === i && this.pressed !== i, el => el.child(div().absolute().top(4).bottom(4).w(2).rounded(1).bg(t.accent)
+          // tab.move は相手のタブの位置へ入れるので、右へ動かすと相手の後ろ、左へ動かすと相手の前に入る
+          .when(this.pressed < i, line => line.right(-3))
+          .when(this.pressed > i, line => line.left(-3))))
         .on_hover((on, cx) => { if (on) this.hotTab = c.id; else if (this.hotTab === c.id) this.hotTab = null; cx.notify(); })
-        .on_mouse_down("left", (e, cx) => { cx.stop_propagation(); this.pressed = i; if (e.click_count === 2) run("tab.rename", { id: c.id }); })
-        .on_mouse_up("left", () => {
-          const from = this.pressed; this.pressed = null;
+        .on_mouse_move((e, cx) => {
+          if (this.pressed === null) return;
+          // タブバーの外で放したドラッグは知らせが来ないので、ボタンが離れていれば終わったとみなす
+          const over = e.pressed_button === "left" ? i : null;
+          if (over === null) this.pressed = null;
+          if (this.over !== over) { this.over = over; cx.notify(); }
+        })
+        .on_mouse_down("left", (e, cx) => { cx.stop_propagation(); this.pressed = i; this.over = i; if (e.click_count === 2) run("tab.rename", { id: c.id }); })
+        .on_mouse_up("left", (_e, cx) => {
+          const from = this.pressed; this.pressed = null; this.over = null;
           if (from !== null && from !== i) run("tab.move", { id: shown[from].id, index: space.tabs.findIndex(x => x.id === c.id) + 1 });
           else run("tab.select", { id: c.id });
+          cx.notify();
         })
-        .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); openOverlay({ mod: "wez-menu", kind: "popup", width: 200, props: { tab: "tab", target: { id: c.id, space: space.id } } }); })
+        // メニューが前に出ると、Esc で閉じたあとにポインタが離れた知らせが来ず、触れた色が残る。開くときに消しておく
+        .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); this.hotTab = null; this.hot = null; cx.notify(); openOverlay({ mod: "wez-menu", kind: "popup", width: 200, props: { tab: "tab", target: { id: c.id, space: space.id } } }); })
         .when(Boolean(program?.icon), el => el.child(program.tint ? svg(program.icon).size(14).text_color(t.muted) : image(program.icon).size(14)))
         .child(melt(`tab-${c.id}-name`, name).max_w(170))
         // UI のフォントには Nerd Font の字形が無いので、この字だけターミナルのフォントで描く
@@ -231,7 +262,11 @@ export default class Tabs extends View {
         .when(spark === undefined && c.status === "working", el => el.child(div().size(7).rounded(999).bg(t.working).loop("opacity", breath(c.id))))
         .when(spark === undefined && (c.status === "blocked" || c.status === "done"), el => el.child(div().size(7).rounded(999).bg(t[c.status])))
         // hover の text_color は子の svg に届かない (herdr-app 0.1.20) ので、触れているボタンを覚えて svg に色を付ける
-        .when(c.active, el => el.child(div().id(`close-${c.id}`).size(18).flex().items_center().justify_center().rounded(4).hover(s => s.bg(t.hover)).on_hover((on, cx) => { if (on) this.hot = `close-${c.id}`; else if (this.hot === `close-${c.id}`) this.hot = null; cx.notify(); }).on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); run(`undo-close.close-tab:${c.id}`); }).child(svg("mods/pane/close.svg").size(12).text_color(this.hot === `close-${c.id}` ? t.accent : t.dim))))
+        // 選んだタブにだけ置くと、選んだ瞬間にタブの幅が変わり、ダブルクリックの 2 回目が出てきたボタンに当たって
+        // タブを閉じてしまう。場所はどのタブにも取り、見えないあいだは押せないようにする
+        .child(div().id(`close-${c.id}`).size(18).flex_none().flex().items_center().justify_center().rounded(4)
+          .when(c.active || this.hotTab === c.id, el => el.hover(s => s.bg(t.hover)).on_hover((on, cx) => { if (on) this.hot = `close-${c.id}`; else if (this.hot === `close-${c.id}`) this.hot = null; cx.notify(); }).on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); run(`undo-close.close-tab:${c.id}`); })
+            .child(svg("mods/pane/close.svg").size(12).text_color(this.hot === `close-${c.id}` ? t.accent : t.dim))))
         .children(jumpBadge(`tab:${c.id}`));
     };
     const root = layout(), sidebar = find(root, "sidebar"), w = window();
@@ -253,10 +288,10 @@ export default class Tabs extends View {
         }).child(svg(icon).size(14)).child(label);
     };
     return h_flex().size_full().min_w(0).px(10).pl(lightsPadding).gap(3).items_center().bg(t.chrome).border_b(1).border_color(t.border)
-      .on_mouse_up("left", () => { this.pressed = null; })
+      .on_mouse_up("left", (_e, cx) => { this.pressed = null; this.over = null; cx.notify(); })
       .on_scroll_wheel(e => this.wheel(e))
-      .child(h_flex().id("tab-scroll").flex_1().min_w(0).h_full().items_center().gap(3).overflow_x_scrollbar().track_scroll(this.scroll)
-        .on_size_change((_size, cx) => { if (active >= 0) { this.scroll.scroll_to_item(active); cx.notify(); } })
+      .child(h_flex().id("tab-scroll").flex_1().min_w(0).h_full().items_center().gap(3).overflow_x_scroll().track_scroll(this.scroll)
+        .on_size_change((size, cx) => { if (active >= 0 && this.resized("tab-scroll", size)) { this.scroll.scroll_to_item(active); cx.notify(); } })
         .children(shown.map(item)))
       .child(button("tab-new", "+", () => openOverlay({ mod: "new-menu", kind: "popup", width: 250, height: 512 })))
       .when(enabled.includes("files"), el => el.child(panelButton("files", "Files", "mods/files/file.svg")))
