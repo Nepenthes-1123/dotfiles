@@ -30,6 +30,9 @@
 //   - 折り畳みやピンのボタンが出る行では、名前とブランチ・PR の欄を縮めてボタンを行の中に収める
 //   - 一覧のスクロールバーを、いつも出すのではなくマウスが乗ったときだけ出す
 //   - 右クリックのメニューを wez-menu (閉じるときに undo-close を通す複製) にする
+//   - ピンを外したスペースを、ピンを付ける前の場所 (後ろにあったスペースの前) に戻す
+//   - 細いレールで、作業中などの印を番号に重ねず、番号の右に場所を取って出す
+//   - 一覧の外で放したドラッグを、次にポインタが行に乗ったときに終わらせる (薄い行と線が残らないようにする)
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, ScrollHandle } from "gpui-base";
@@ -240,6 +243,9 @@ export default class Spaces extends View {
     } catch { this.reconnecting = {}; }
     try { this.folded = new Set(JSON.parse(localStorage.getItem("machines.folded") ?? "[]")); } catch { this.folded = new Set(); }
     try { this.reposFolded = new Set(JSON.parse(localStorage.getItem("repos.folded") ?? "[]")); } catch { this.reposFolded = new Set(); }
+    // スペース -> ピンを付けたとき後ろにあったスペース (null は一番下)。ピンを外すとその前に戻す
+    try { this.pinFrom = JSON.parse(localStorage.getItem("spaces.pinFrom") ?? "{}") ?? {}; } catch { this.pinFrom = {}; }
+    this.rows = [];
     cx.spawn(async (cx) => {
       for (;;) {
         const command = String(await nextCommand());
@@ -599,6 +605,7 @@ export default class Spaces extends View {
     // Simulate the batch so later indexes include earlier moves. An attempted
     // write can lose a sync conflict: allow the echo to settle before retrying.
     const sorted = pinFirst(out, new Set(shared("space.pins") ?? []));
+    this.rows = sorted;
     const order = sp.map(w => w.id);
     const target = sorted.map(r => r.w.id);
     const key = JSON.stringify([order, target, machines()]);
@@ -721,7 +728,37 @@ export default class Spaces extends View {
   // 閉じたスペースの id も消さない。起動直後やマシンにつながる前は spaces() にまだ無く、消すとピンが外れてしまう
   togglePin(w) {
     const pins = shared("space.pins") ?? [];
-    setShared("space.pins", pins.includes(w.id) ? pins.filter((id) => id !== w.id) : [...pins, w.id]);
+    if (pins.includes(w.id)) {
+      setShared("space.pins", pins.filter((id) => id !== w.id));
+      this.unpinTo(w, new Set(pins.filter((id) => id !== w.id)));
+      return;
+    }
+    // worktree の行はピンを外せば親の下へ並べ直されるので、場所を覚えない
+    const at = this.rows.findIndex((r) => r.w.id === w.id);
+    if (at >= 0 && !this.rows[at].tree) {
+      this.pinFrom[w.id] = this.rows.slice(at + 1).find((r) => !r.tree && !r.pinned)?.w.id ?? null;
+      localStorage.setItem("spaces.pinFrom", JSON.stringify(this.pinFrom));
+    }
+    setShared("space.pins", [...pins, w.id]);
+  }
+
+  // ピンを付けると実際の並びでも一番上へ動かすので、外したら元の場所へ動かし戻す。
+  // 後ろにあったスペースが閉じたかピンされたときは、ピンの直後 (今の場所) に残す
+  unpinTo(w, pins) {
+    if (!(w.id in this.pinFrom)) return;
+    const next = this.pinFrom[w.id];
+    delete this.pinFrom[w.id];
+    localStorage.setItem("spaces.pinFrom", JSON.stringify(this.pinFrom));
+    const sp = spaces();
+    const from = sp.findIndex((s) => s.id === w.id);
+    if (from < 0) return;
+    if (next === null) {
+      run("space.move", { id: w.id, index: sp.length });
+      return;
+    }
+    const to = sp.findIndex((s) => s.id === next);
+    if (to < 0 || pins.has(next)) return;
+    run("space.move", { id: w.id, index: from < to ? to : to + 1 });
   }
 
   pinButton(w, pinned, t) {
@@ -839,7 +876,14 @@ export default class Spaces extends View {
         this.pressed = w.id;
         this.over = w.id;
       })
-      .on_mouse_move((_e, cx) => {
+      .on_mouse_move((e, cx) => {
+        // 一覧の外で放したドラッグは知らせが来ないので、ボタンが離れていれば終わったとみなす
+        if (this.pressed !== null && e.pressed_button !== "left") {
+          this.pressed = null;
+          this.over = null;
+          cx.notify();
+          return;
+        }
         const source = spaces().find(s => s.id === this.pressed);
         const over = source && (source.machine ?? null) === (w.machine ?? null) ? w.id : null;
         if (this.pressed !== null && this.over !== over) {
@@ -858,7 +902,12 @@ export default class Spaces extends View {
         } else if (from === w.id) run("space.select", { id: w.id });
         cx.notify();
       })
-      .on_mouse_down("right", () => this.menu(w))
+      // メニューが前に出ると、Esc で閉じたあとにポインタが離れた知らせが来ず、触れた色とピンのボタンが残る。開くときに消しておく
+      .on_mouse_down("right", (_e, cx) => {
+        this.hovered = null;
+        cx.notify();
+        this.menu(w);
+      })
       .on_hover((on, cx) => {
         if (on) this.hovered = w.id;
         else if (this.hovered === w.id) this.hovered = null;
@@ -881,20 +930,23 @@ export default class Spaces extends View {
       .children(jumpBadge(`space:${w.id}`));
   }
 
+  // 印の場所はいつも取っておき、印の有無で番号が動かないようにする (エージェントのレールと同じ並び)
   compact({ w, i }, t) {
+    const mark = w.status ? stateMark(t, w.status, w.id) : null;
     return railCell(h_flex()
       .id(`space-${w.id}`)
       .relative()
       .w(RAIL_CELL)
       .h(26)
+      .px(3)
+      .gap(2)
       .rounded(8)
-      .justify_center()
       .items_center()
       .when(w.active, (el) => el.bg(t.selected))
       .when(!w.active, (el) => el.hover((s) => s.bg(t.hover)))
       .on_click(() => run("space.select", { id: w.id }))
-      .child(div().text_color(w.active ? t.foreground : t.muted).child(String(i + 1)))
-      .when(Boolean(w.status), (el) => el.child(div().absolute().right(5).top(0).bottom(0).flex().items_center().child(stateMark(t, w.status, w.id))))
+      .child(div().flex_1().min_w(0).whitespace_nowrap().text_right().text_color(w.active ? t.foreground : t.muted).child(String(i + 1)))
+      .child(h_flex().w(9).flex_none().justify_center().children(mark ? [mark] : []))
       .children(jumpBadge(`space:${w.id}`)));
   }
 
