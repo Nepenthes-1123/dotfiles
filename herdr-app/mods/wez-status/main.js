@@ -6,6 +6,7 @@
 //   wez-status.worktree-open    既存ワークツリーを開く
 //   wez-status.worktree-remove  ワークツリーを削除
 //   wez-status.sidebar          サイドバーを細いレールと元の幅で切り替える (herdr の compact 表示相当)
+// サイドバーの縁をドラッグして 160px より狭くしたら、放したときにレールの幅まで畳む。
 //   wez-status.copy             コピーモード (WezTerm の copy_mode)
 //   wez-status.last-tab         今のスペースの最後のタブを選ぶ (WezTerm の ctrl-9)
 //   wez-status.detach           herdr のデタッチ。端末は herdr-core で動き続ける。macOS ではウィンドウを閉じても
@@ -60,7 +61,18 @@ function toggleSidebar() {
   const width = find(layout(), "sidebar")?.size?.px;
   if (!narrow()) setShared("sidebar.width", width);
   setShared("sidebar.collapsed", !narrow());
-  run("layout.resize", { id: "sidebar", px: narrow() ? (shared("sidebar.width") ?? 268) : window()?.platform === "macos" ? 76 : 44 });
+  run("layout.resize", { id: "sidebar", px: narrow() ? (shared("sidebar.width") ?? 268) : railWidth() });
+}
+
+const railWidth = () => window()?.platform === "macos" ? 76 : 44;
+
+// 縁のドラッグで 160px より狭くすると、レールの表示のまま幅だけ広く残るため、放したらレールの幅まで畳む。
+// ドラッグ中に畳むとドラッグとぶつかるので、放したとき (窓のどこで放しても届く on_window_mouse_up) に見る
+function snapSidebar() {
+  const width = find(layout(), "sidebar")?.size?.px;
+  if (width === undefined || !narrow() || Math.abs(width - railWidth()) < 0.5) return;
+  setShared("sidebar.collapsed", true);
+  run("layout.resize", { id: "sidebar", px: railWidth() });
 }
 
 // keys.json と同じ書き方の動作 ("name"・"name:値"・{ command, args }) を run() の形にする。
@@ -473,6 +485,7 @@ export default class WezStatus extends View {
       .id("wez-status")
       .track_focus(this.handle)
       .on_key_down((e, cx) => this.key(e, cx))
+      .on_window_mouse_up("left", () => snapSidebar())
       .size_full()
       .justify_end()
       // UI フォントは数字の幅がそろわず、時計が秒ごとに伸び縮みする
